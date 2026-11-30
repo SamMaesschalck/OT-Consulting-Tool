@@ -43,8 +43,10 @@ window.RiskApp.App = (function () {
 
   // The sidebar, in order. Each entry is a page id (data-stage on the item);
   // the numbered steps follow IEC 62443-3-2:2020's order. "slt" is part of
-  // step 5 (a tab on its page), and two old ids open the Report page:
-  // hlreport (the high-level summary) and wordpreview (the Word pages).
+  // step 5 (a tab on its page), and two ids open the Report page: hlreport
+  // (the high-level summary) and wordpreview (the Word pages). Word preview
+  // has its own entry, as in the assessment tool, and is the one marked
+  // while the Report page shows its Word pages.
   var NAV = [
     { id: "home",    label: "Home" },
     { id: "basis",   label: "Engagement and evidence" },
@@ -58,6 +60,7 @@ window.RiskApp.App = (function () {
     { id: "approval", num: "7", label: "Approval" },
     { sep: true },
     { id: "report",  label: "Report" },
+    { id: "wordpreview", label: "Word preview" },
     { id: "review",  label: "Check and issue" },
     { id: "peer",    label: "Peer review" },
     { sep: true },
@@ -405,10 +408,19 @@ window.RiskApp.App = (function () {
       if (s.sep) { sec.appendChild(h("div", { class: "nav-sep", role: "separator" })); return; }
       var st = status[s.id] || null, badge = stageBadge(s.id);
       var on = state.stage === s.id || (s.also && s.also.indexOf(state.stage) >= 0);
+      // Report and Word preview are one page in two views.
+      var wordView = state.stage === "report" && !!(R.Reports && R.Reports.view && R.Reports.view.name === "word");
+      if (s.id === "report") on = state.stage === "report" && !wordView;
+      if (s.id === "wordpreview") on = wordView;
+      function go() {
+        // Report from the Word pages goes back to the sections.
+        if (s.id === "report" && wordView && R.Reports.reportView) R.Reports.reportView("sections");
+        navigate(s.id, "nav");
+      }
       var item = h("div", {
         class: "nav-item" + (on ? " active" : ""), "data-stage": s.id, role: "button", tabindex: "0",
         "aria-current": on ? "page" : "false",
-        onClick: function () { navigate(s.id, "nav"); }
+        onClick: go
       }, [
         h("span", { class: "nav-label" }, [
           s.num ? h("span", { class: "nav-num", text: s.num }) : null,
@@ -417,7 +429,7 @@ window.RiskApp.App = (function () {
         ]),
         badge ? h("span", { class: "badge", text: badge }) : null
       ]);
-      item.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(s.id, "nav"); } });
+      item.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       sec.appendChild(item);
     });
     sb.appendChild(sec);

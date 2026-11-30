@@ -120,13 +120,20 @@
       downloads = 0;
       var origClick = w.HTMLAnchorElement.prototype.click;
       w.HTMLAnchorElement.prototype.click = function () { if (this.download) { downloads++; return; } return origClick.apply(this, arguments); };
-      // Phase 3a: the Word preview is the Report page's Word pages view.
-      var nav = w.document.querySelector('#sidebar .nav-item[data-stage="report"]');
-      if (nav) nav.click();
+      // The Word preview is the Report page's Word pages view, with its own
+      // sidebar entry under Report, as in the assessment tool.
+      function active(id) { var el = w.document.querySelector('#sidebar .nav-item[data-stage="' + id + '"]'); return !!el && el.classList.contains("active"); }
+      var rep = w.document.querySelector('#sidebar .nav-item[data-stage="report"]');
+      var nav = w.document.querySelector('#sidebar .nav-item[data-stage="wordpreview"]');
+      ok(!!rep && !!nav && /^\s*Word preview\s*$/.test(nav.textContent) && rep.nextElementSibling === nav,
+         "the sidebar has a Word preview entry, straight after Report", nav ? nav.textContent : "none");
+      if (!nav) return;
+      nav.click();
       var view = w.document.querySelector('#main .rp-views [data-view="word"]');
-      ok(!!nav && !!view && /Word pages/.test(view.textContent), "the sidebar has a Word preview entry under Reports");
+      ok(!!view && view.classList.contains("active") && !!w.document.querySelector("#wp-paper"),
+         "Word preview opens the Report page on its Word pages");
+      ok(active("wordpreview") && !active("report"), "Word preview is marked in the sidebar, Report is not");
       if (!view) return;
-      view.click();
       function wait(test, ms) {
         return new Promise(function (res) { var t0 = Date.now(); (function poll() { if (test() || Date.now() - t0 > ms) res(test()); else setTimeout(poll, 100); })(); });
       }
@@ -150,6 +157,13 @@
           ok(downloads === 0, "a preview downloads nothing");
           ok(!/[–—]/.test(w.document.querySelector(".page-sub").textContent), "no en or em dashes in the page's own words");
           w.HTMLAnchorElement.prototype.click = origClick;
+          // Report goes back to the sections and is marked again.
+          var rep2 = w.document.querySelector('#sidebar .nav-item[data-stage="report"]');
+          if (rep2) rep2.click();
+          var secs = w.document.querySelector('#main .rp-views [data-view="sections"]');
+          ok(!!secs && secs.classList.contains("active") && !w.document.querySelector("#wp-paper"),
+             "Report from the Word preview opens the sections");
+          ok(active("report") && !active("wordpreview"), "Report is marked in the sidebar again");
         });
       });
     });

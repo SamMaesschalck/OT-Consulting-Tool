@@ -74,16 +74,17 @@
     ok(RT.state.stage === "home" && active() === "home", "the tool opens on Home");
     var ids = [].map.call(d.querySelectorAll("#sidebar .nav-item"), function (n) { return n.getAttribute("data-stage"); }).join(",");
     // Phase 3b: steps 6 (spec) and 7 (approval) join the sidebar after step 5.
-    ok(ids === "home,basis,suc,srs,zones,compare,risk,spec,approval,report,review,peer,about", "every sidebar entry carries its page id, in the planned order", ids);
+    // Word preview follows Report, as in the assessment tool.
+    ok(ids === "home,basis,suc,srs,zones,compare,risk,spec,approval,report,wordpreview,review,peer,about", "every sidebar entry carries its page id, in the planned order", ids);
     ok(/^6 Requirements specification/.test(nav("spec").textContent) && /^7 Approval/.test(nav("approval").textContent), "steps 6 and 7 are numbered and named in plain words");
     ok(/^1 Scope and risk criteria/.test(nav("suc").textContent) && /^2 High-level risk/.test(nav("srs").textContent) && /^3 Zones and conduits/.test(nav("zones").textContent) && /^4 Risk comparison/.test(nav("compare").textContent) && /^5 Detailed risk/.test(nav("risk").textContent),
       "the five steps are numbered and named in plain words");
-    ok(/^Engagement and evidence/.test(nav("basis").textContent) && /^Report/.test(nav("report").textContent) && /^Check and issue/.test(nav("review").textContent) && /^Peer review/.test(nav("peer").textContent) && /^About/.test(nav("about").textContent),
-      "with engagement and evidence first, three report entries, and About last");
+    ok(/^Engagement and evidence/.test(nav("basis").textContent) && /^Report/.test(nav("report").textContent) && /^Word preview/.test(nav("wordpreview").textContent) && /^Check and issue/.test(nav("review").textContent) && /^Peer review/.test(nav("peer").textContent) && /^About/.test(nav("about").textContent),
+      "with engagement and evidence first, four report entries, and About last");
     ok(!d.querySelector("#sidebar .nav-section-title"), "and no small labels above the groups");
     // The keyboard: each entry is a button in the tab order, the open page is marked, and Enter or Space opens it.
     var items0 = [].slice.call(d.querySelectorAll("#sidebar .nav-item"));
-    ok(items0.length === 13 && items0.every(function (n) { return n.getAttribute("role") === "button" && n.getAttribute("tabindex") === "0"; }) && nav("home").getAttribute("aria-current") === "page" && nav("suc").getAttribute("aria-current") === "false",
+    ok(items0.length === 14 && items0.every(function (n) { return n.getAttribute("role") === "button" && n.getAttribute("tabindex") === "0"; }) && nav("home").getAttribute("aria-current") === "page" && nav("suc").getAttribute("aria-current") === "false",
       "each sidebar entry is a keyboard button, and the open page is marked aria-current");
     key(nav("zones"), "Enter");
     ok(RT.state.stage === "zones" && nav("zones").getAttribute("aria-current") === "page" && d.activeElement === nav("zones"), "Enter on a sidebar entry opens its page, and the focus stays on that entry", d.activeElement && (d.activeElement.tagName + " " + d.activeElement.getAttribute("data-stage")));

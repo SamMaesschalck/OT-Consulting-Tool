@@ -17,7 +17,7 @@ described below.
 ## Pages and steps
 
 The sidebar is Home, Engagement and evidence, the seven numbered steps, then
-Report, Check and issue and Peer review, and About last. Every entry carries
+Report, Word preview, Check and issue and Peer review, and About last. Every entry carries
 its page id as `data-stage` (the tests, the exe's self-test and the single-file
 parity check find pages by it, never by label text):
 
@@ -33,13 +33,16 @@ parity check find pages by it, never by label text):
 | 6 Requirements specification | `spec` | ZCR 6 |
 | 7 Approval | `approval` | ZCR 7 |
 | Report | `report` | |
+| Word preview (the Report page's Word pages view) | `wordpreview` | |
 | Check and issue | `review` | |
 | Peer review | `peer` | |
 | About | `about` | |
 
-Two old ids still open the Report page: `hlreport` on the high-level summary
-and `wordpreview` on the Word pages (`RiskApp.StageAliases`, set by
-`js/ui-reports.js`). `window.RiskTool.navigate(id)` opens a page.
+Two ids open the Report page: `hlreport` on the high-level summary and
+`wordpreview` on the Word pages (`RiskApp.StageAliases`, set by
+`js/ui-reports.js`). Word preview has its own sidebar entry, as in the
+assessment tool, and is the entry marked while the Word pages show; Report
+from there goes back to Sections. `window.RiskTool.navigate(id)` opens a page.
 
 - **Status per step.** Each step shows Done, n open, Not started (nothing
   entered) or Not needed (a zone step on a high-level-only assessment, while
@@ -995,7 +998,7 @@ shows both Word reports, Detailed and High level, section by section, and edits 
 
 ## Word preview
 
-The Report page's Word pages view shows the Detailed or High level Word report as Download Word report makes it, page by page: the cover, then the body on A4 sheets, with its headers, footers and coloured tables. `js/word-preview.js` builds the file in memory with `exports.js` (nothing is downloaded and the exporter is unchanged), reads it back with the shared Word reader (`js/docx-import.js` over `js/zip-io.js`) and draws it with the shared page renderer (`js/doc-preview.js`, `css/doc-preview.css`, the document tool's own), so it cannot disagree with the download. It builds again when the project changes. Editing stays on the Report page. `scripts/test-risk-wordpv.html` checks both reports against their files.
+Word preview in the sidebar (the Report page's Word pages view) shows the Detailed or High level Word report as Download Word report makes it, page by page: the cover, then the body on A4 sheets, with its headers, footers and coloured tables. `js/word-preview.js` builds the file in memory with `exports.js` (nothing is downloaded and the exporter is unchanged), reads it back with the shared Word reader (`js/docx-import.js` over `js/zip-io.js`) and draws it with the shared page renderer (`js/doc-preview.js`, `css/doc-preview.css`, the document tool's own), so it cannot disagree with the download. It builds again when the project changes. Editing stays on the Report page. `scripts/test-risk-wordpv.html` checks both reports against their files.
 
 ## Peer review
 

@@ -351,7 +351,7 @@
     // steps, Report, Check and issue, Peer review and About, found by page id.
     var navIds = [].map.call(navItems, function (n) { return n.getAttribute("data-stage"); }).join(",");
     // Phase 3b: steps 6 and 7 (spec, approval) follow step 5.
-    ok(navItems.length === 13 && navIds === "home,basis,suc,srs,zones,compare,risk,spec,approval,report,review,peer,about", "nav shows Home + Engagement + 7 steps + Report + Check and issue + Peer review + About, each with its page id", "got " + navItems.length + ": " + navIds);
+    ok(navItems.length === 14 && navIds === "home,basis,suc,srs,zones,compare,risk,spec,approval,report,wordpreview,review,peer,about", "nav shows Home + Engagement + 7 steps + Report + Word preview + Check and issue + Peer review + About, each with its page id", "got " + navItems.length + ": " + navIds);
     function clickNav(stage) { var n = doc.querySelector('#sidebar .nav-item[data-stage="' + stage + '"]'); if (n) { n.click(); return true; } return false; }
     function clickTab(tab) { var b = doc.querySelector('#main .step-tabs [data-tab="' + tab + '"]'); if (b) { b.click(); return true; } return false; }
     function clickView(v) { var b = doc.querySelector('#main .rp-views [data-view="' + v + '"]'); if (b) { b.click(); return true; } return false; }
