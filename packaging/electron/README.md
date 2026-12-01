@@ -23,8 +23,8 @@ powershell -ExecutionPolicy Bypass -File build-portable-exe.ps1 [-Module risk-as
 
 The module defaults to `assessments`. This produces a single file named for the product and the suite version, for example:
 
-- `%LOCALAPPDATA%\OTCAT-electron\assessments\dist\OT Cyber Assessment Tool v0.7.exe` (about 89 MB)
-- `%LOCALAPPDATA%\OTCAT-electron\risk-assessment\dist\OT Cyber Risk Assessment Tool v0.7.exe`
+- `%LOCALAPPDATA%\OTCAT-electron\assessments\dist\OT Cyber Assessment Tool v0.7.1.exe` (about 89 MB)
+- `%LOCALAPPDATA%\OTCAT-electron\risk-assessment\dist\OT Cyber Risk Assessment Tool v0.7.1.exe`
 
 Nothing is installed: the exe unpacks itself to a temp folder each time it starts, so it takes a few seconds longer to open than the folder build. Its file properties name the product and SolutionsPT and carry the copyright, and its file version is the suite version.
 
@@ -42,7 +42,7 @@ The icon comes from `build/icon.ico`; re-run `build-icon.ps1` if the source logo
 
 - starts from inside the package, with the loading window behaving as below
 - shows the logo, the version (agreeing with the exe's), the copyright notice and the licence pop-up
-- has localStorage and the file pickers
+- has localStorage and the file pickers, and answers a save to a guarded folder
 - scores every instrument, reports on it, and builds Word and Excel for it
 - writes a real Word and a real Excel download to disk
 - lets the window close when there is unsaved work
@@ -51,7 +51,7 @@ The icon comes from `build/icon.ico`; re-run `build-icon.ps1` if the source logo
 
 - starts from inside the package, with its Word and Excel libraries, and the loading window behaving as below
 - carries its title, the logo, the version in its header badge (agreeing with the exe's), the copyright notice, and the licence notice and version on its About page
-- has localStorage and the file pickers
+- has localStorage and the file pickers, and answers a save to a guarded folder
 - loads the demo project (carried inside the single-file build) through its normal load path, and renders every page
 - writes a real Word and a real Excel download to disk
 - lets the window close when there is unsaved work
@@ -85,6 +85,7 @@ The output goes to `%LOCALAPPDATA%\OTCAT-electron\<module>\<product>\`, about 37
 
 - **Closing with unsaved work.** Edge asks "Leave site?". Electron asks nothing and silently refuses to close, which would trap the window. The wrapper asks its own question and closes if told to. A negative control proved the window gets stuck without it.
 - **Exports** get a Save As dialog that opens in Documents.
+- **Saving to a guarded folder.** Save, Save as and review packs use the browser's own save dialog. When the folder chosen is one Chromium guards (AppData, Program Files, Windows, or a network path written `\\server\share`), Chrome explains and asks again; Electron hands the question to the app, and unanswered, the save never finishes, with no file and no message (reported on a v0.7 exe, reproduced on Electron 44.7.1). The wrapper allows a network path and, for a system folder, says why and opens the dialog again. Every self-test fires the event and checks both answers.
 - **Web links** open in the normal browser, never inside the app.
 - **One copy of each tool at a time**, because two copies would share one autosave store. The tools are separate apps and can run together.
 - **No menu bar**, and nothing from Node is exposed to the page (sandboxed, context isolation on).

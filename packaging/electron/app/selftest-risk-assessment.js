@@ -110,6 +110,15 @@ module.exports = function selfTest(win) {
       ok(/SolutionsPT/.test(shell.legal), "the copyright notice is in the sidebar", shell.legal);
       ok(shell.storage, "localStorage works, so autosave can");
       ok(shell.pickers, "the file pickers Save in place relies on are available");
+      // A save to a folder Chromium guards is answered rather than left
+      // hanging (main.js): fired here as Electron fires it.
+      const guarded = {};
+      const fire = (p, key) => win.webContents.session.emit("file-system-access-restricted", { preventDefault() {} },
+        { path: p, isDirectory: false, webContents: win.webContents }, (a) => { guarded[key] = a; });
+      fire("\\\\server\\share\\project.json", "network");
+      fire("C:\\Users\\someone\\AppData\\Local\\project.json", "system");
+      ok(guarded.network === "allow" && guarded.system === "tryAgain" && !!global.otcatRestricted,
+         "a save to a guarded folder is answered: a network folder is allowed, a system folder asks again", JSON.stringify(guarded));
 
       // The licence notice, on the About page.
       const about = await run(`(function () {

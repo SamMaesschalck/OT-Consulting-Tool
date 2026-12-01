@@ -20,6 +20,7 @@
  *     open, so the app's guard would make the window impossible to close.
  *     We ask the question ourselves and close if the answer is yes.
  *   - Word/Excel downloads get a proper Save As dialog, starting in Documents
+ *   - a save to a guarded folder is answered, not left hanging (see below)
  *   - Ctrl+P prints, as it would in a browser (there is no menu to do it)
  *   - links to websites open in the user's browser, never inside the app
  *   - only one copy runs at a time (both would share one autosave store)
@@ -35,6 +36,14 @@ const SELF_TEST = process.argv.includes("--self-test");
 const INDEX = path.join(__dirname, "index.html");
 const MODULE = require("./module.json");
 const PRODUCT = MODULE.product;
+
+// What to answer when the save or open dialog lands on a folder Chromium
+// guards (see "file-system-access-restricted" below): a network path is
+// allowed, anything else is asked about.
+function restrictedAnswer(p) {
+  return /^\\\\/.test(String(p || "")) ? "allow" : "ask";
+}
+global.otcatRestrictedAnswer = restrictedAnswer;   // for the self-test
 
 // The self-test runs in a profile of its own, so the demo data and unsaved
 // edits it makes never reach the user's autosave.
@@ -153,6 +162,29 @@ if (!SELF_TEST && !app.requestSingleInstanceLock()) {
       const frame = wc.focusedFrame || wc.mainFrame;
       global.otcatPrint = { at: Date.now(), frame: frame === wc.mainFrame ? "main" : "frame" };   // for the self-test
       frame.executeJavaScript("window.print()", true).catch(() => { try { wc.print(); } catch (e) {} });
+    });
+
+    // Save, Save as and review packs write through the browser's own save
+    // dialog. When the folder chosen is one Chromium guards (AppData, Program
+    // Files, Windows, or a network path written \\server\share) Chrome says
+    // so and asks again, but Electron hands the question to the app, and with
+    // nobody answering, the save never finishes: no file and no message. A
+    // network folder is the user's own choice of place and is allowed; a
+    // system folder gets a short message and the dialog again.
+    session.defaultSession.on("file-system-access-restricted", (e, details, callback) => {
+      const answer = restrictedAnswer(details && details.path);
+      if (answer !== "ask") { callback(answer); return; }
+      if (SELF_TEST) { global.otcatRestricted = details.path; callback("tryAgain"); return; }
+      const owner = (details.webContents && BrowserWindow.fromWebContents(details.webContents)) || win;
+      const choice = dialog.showMessageBoxSync(owner, {
+        type: "warning",
+        buttons: ["Choose another folder", "Cancel"],
+        defaultId: 0, cancelId: 1,
+        title: "Choose another folder",
+        message: "Windows keeps this folder for programs and system files.",
+        detail: path.dirname(String(details.path || "")) + "\n\nChoose another folder, such as Documents."
+      });
+      callback(choice === 0 ? "tryAgain" : "deny");
     });
 
     // Word and Excel exports arrive as downloads. Ask where to save them,

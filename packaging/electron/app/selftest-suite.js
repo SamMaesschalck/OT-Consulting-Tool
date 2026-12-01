@@ -175,6 +175,15 @@ module.exports = function selfTest(win) {
                  pickers: w.App.Storage.supportsFilePickers() };`));
       ok(as.title === "OT Cyber Assessment Tool" && as.version === app.getVersion() && as.home && as.pickers,
          "with its own title and the exe's version, on its assessment picker", JSON.stringify(as));
+      // A save to a folder Chromium guards is answered rather than left
+      // hanging (main.js): fired here as Electron fires it.
+      const guarded = {};
+      const fire = (p, key) => win.webContents.session.emit("file-system-access-restricted", { preventDefault() {} },
+        { path: p, isDirectory: false, webContents: win.webContents }, (a) => { guarded[key] = a; });
+      fire("\\\\server\\share\\project.json", "network");
+      fire("C:\\Users\\someone\\AppData\\Local\\project.json", "system");
+      ok(guarded.network === "allow" && guarded.system === "tryAgain" && !!global.otcatRestricted,
+         "a save to a guarded folder is answered: a network folder is allowed, a system folder asks again", JSON.stringify(guarded));
 
       // Exports from inside each frame, through each tool's own download path.
       await run(IN("risk-assessment", `w.RiskTool.loadProjectText(JSON.stringify(w.SPT_TOUR_PROJECT));
