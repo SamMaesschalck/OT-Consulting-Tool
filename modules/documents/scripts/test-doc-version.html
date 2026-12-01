@@ -204,8 +204,9 @@
       return unzip(downloads[0].blob);
     }).then(function (parts) {
       ok(scan(parts, NEEDLES).length === 0, "nor does the file it downloads", scan(parts, NEEDLES).join(" | "));
-      // The check can find a version when one is there.
-      ok(scan([{ name: "word/document.xml", text: "<w:t>Made with " + V.label + "</w:t>" }], NEEDLES).length === 1 &&
+      // The check can find a version when one is there. A patch release's label
+      // ("v0.7.1") holds its number ("0.7.1") too, so the label may hit twice.
+      ok(scan([{ name: "word/document.xml", text: "<w:t>Made with " + V.label + "</w:t>" }], NEEDLES).length >= 1 &&
          scan([{ name: "docProps/app.xml", text: "<AppVersion>" + V.number + "</AppVersion>" }], NEEDLES).length === 1, "the scan does notice a version when one is planted");
 
       // ---- recorded in the document file -----------------------------------
