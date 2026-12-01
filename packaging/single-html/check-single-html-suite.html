@@ -144,13 +144,20 @@
     var notes = d.querySelector(".notes-card");
     var nt = notes ? notes.textContent : "";
     ok(notes && notes.querySelector("h2").textContent === "What's new in " + label, "What's new shows this version's release notes", notes && notes.querySelector("h2").textContent);
-    ok(notes && notes.querySelectorAll(".notes li").length >= 5 && notes.querySelectorAll(".notes h4").length >= 3,
-       "rendered from Markdown: subheadings and bullets", nt.slice(0, 200));
+    // Counted from the notes the page is given, so the check fits any
+    // release's notes, a short patch release's as well as a long one's.
+    var md = (w.Suite.Data.releaseNotes && w.Suite.Data.releaseNotes.markdown) || "";
+    var wantLi = (md.match(/^- /gm) || []).length, wantH = (md.match(/^### /gm) || []).length;
+    var firstH = ((md.match(/^### (.+)$/m) || [])[1] || "").trim();
+    ok(notes && wantLi > 0 && wantH > 0 && notes.querySelectorAll(".notes li").length === wantLi && notes.querySelectorAll(".notes h4").length === wantH,
+       "rendered from Markdown: every subheading and bullet (" + wantH + " and " + wantLi + ")",
+       (notes ? notes.querySelectorAll(".notes h4").length + " h4, " + notes.querySelectorAll(".notes li").length + " li; " : "") + nt.slice(0, 200));
     // Only the "What's new" section: which file to download, checksums and
     // SmartScreen are for the GitHub release page, not someone in the suite.
     ok(notes && !notes.querySelector(".notes table") && !/Which file to use|SHA256SUMS|SmartScreen/.test(nt),
        "and only the What's new section, not the download notes", nt.slice(0, 200));
-    ok(/Issue check/.test(nt) && nt.indexOf("**") === -1 && nt.indexOf("|") === -1, "with no Markdown marks left showing");
+    ok(!!firstH && nt.indexOf(firstH) !== -1 && nt.indexOf("**") === -1 && nt.indexOf("|") === -1 && nt.indexOf("`") === -1 && !/(^|\n)#/.test(nt),
+       "with no Markdown marks left showing", nt.slice(0, 200));
 
     // Licence
     d.getElementById("btn-licence").click();
