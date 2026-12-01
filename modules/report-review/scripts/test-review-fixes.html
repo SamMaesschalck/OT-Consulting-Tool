@@ -599,9 +599,17 @@
       function scrollTo(id) {
         var el = D.querySelector('#rr-paper [data-block-id="' + id + '"]');
         // Twice: the toolbar only takes its place at the top once the page has scrolled.
-        for (var n = 0; n < 2; n++) main.scrollTop += el.getBoundingClientRect().top - D.querySelector(".rr-toolbar").getBoundingClientRect().bottom - 8;
-        main.dispatchEvent(new W.Event("scroll"));
-        return wait(200);
+        function place() { for (var n = 0; n < 2; n++) main.scrollTop += el.getBoundingClientRect().top - D.querySelector(".rr-toolbar").getBoundingClientRect().bottom - 8; }
+        place();
+        // And again a moment later, as the tool's own scrollToSection does:
+        // blocks not yet shown are laid out at a rough height, and the ones
+        // just scrolled past take their real height after the first pass
+        // (most visibly just after the window is narrowed).
+        return wait(80).then(function () {
+          place();
+          main.dispatchEvent(new W.Event("scroll"));
+          return wait(200);
+        });
       }
       function current() { return Array.prototype.map.call(D.querySelectorAll(".rr-outline-item[aria-current]"), function (n) { return n.getAttribute("data-section-block"); }).join(); }
       return fresh().then(function () {
