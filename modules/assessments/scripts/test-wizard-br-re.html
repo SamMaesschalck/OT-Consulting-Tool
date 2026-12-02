@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><title>Guided wizard: a base requirement and its enhancements on one page</title></head>
+<body>
+<pre id="out">running</pre>
+<!--
+  62443-2-4 carries `parentId` on each requirement enhancement. The ML wizard
+  puts a base requirement and its enhancements on one page, each with its own
+  maturity level (the standard rates them separately), so 123 requirements
+  are 72 pages. Nothing in the instrument file changes, and instruments
+  without enhancements (62443-2-1:2024) keep one requirement per page.
+-->
+<script src="harness.js"></script>
+<script>H.app(); H.dom();</script>
+<script>
+H.test(function (ok) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+
+  function pos() { var s = main.querySelector(".wizard-topmeta strong"); return s ? parseInt(s.textContent, 10) : -1; }
+  function meta() { return (main.querySelector(".wizard-topmeta") || {}).textContent || ""; }
+  function block(id) { return main.querySelector('.wizard-answer [data-req-id="' + id + '"]'); }
+  function btn(root, rx) {
+    return Array.prototype.filter.call(root.querySelectorAll("button"), function (b) { return rx.test((b.textContent || "").trim()); })[0];
+  }
+  function fresh(id) { E.newProject(); A.UI.__forgetWizardPlaces(); E.activateInstrument(id); }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    // ---- 62443-2-4: pages -------------------------------------------------
+    fresh("iec-62443-2-4");
+    var tid = E.state.activeTargetId;
+    var reqs = E.state.instrument.requirements;
+    var REs = reqs.filter(function (r) { return r.parentId; });
+    ok(reqs.length === 123 && REs.length === 51, "2-4 has 123 requirements, 51 of them enhancements", reqs.length + " / " + REs.length);
+    A.UI.go("ml-wizard");
+    ok(/Base requirement\s+1\s+of\s+72\b/.test(meta()), "the wizard walks 72 pages, one per base requirement", meta());
+
+    var br = "SP.01.01-BR", re = "SP.01.01-RE1";
+    ok(!!block(br) && !!block(re), "the first page holds the base requirement and its enhancement");
+    ok(main.querySelectorAll(".wizard-answer .ml-scale-row").length === 2, "each with its own maturity level");
+    ok(/Requirement enhancement/.test(main.querySelector(".ml-re-block").textContent), "the enhancement is set in under the base requirement and labelled");
+    ok(main.querySelectorAll(".wizard-answer textarea").length === 4, "and each has its own evidence and notes");
+
+    // Answers land on the right requirement.
+    btn(block(re), /^ML3/).click();
+    ok((E.findResponse(tid, re) || {}).ml === "ML3" && !(E.findResponse(tid, br) || {}).ml, "a level picked on the enhancement is the enhancement's alone");
+    ok(pos() === 1, "and the page stays put");
+    ok(!main.querySelector(".ml-re-above"), "no warning while the base requirement has no level");
+
+    btn(block(br), /^ML1/).click();
+    var warn = main.querySelector(".ml-re-above");
+    ok(warn && /above its base requirement \(ML1\)/.test(warn.textContent), "an enhancement rated above its base requirement is pointed out", warn && warn.textContent);
+    ok(!!btn(block(re), /^ML3/) && /active/.test(btn(block(re), /^ML3/).className), "but the level is kept: a warning, not a block");
+    btn(block(re), /^ML1/).click();
+    ok(!main.querySelector(".ml-re-above"), "the same level as the base requirement is fine");
+    btn(block(re), /^N\/A$/).click();
+    ok(!main.querySelector(".ml-re-above"), "and so is N/A");
+
+    // Progress counts requirements, not pages.
+    var bar = main.querySelector(".wizard-progress-bar");
+    var pct = Math.round(1 / 122 * 100);   // the base requirement answered; the N/A enhancement is out of the count
+    ok(bar && bar.style.width === pct + "%", "the progress bar counts every requirement", bar && bar.style.width);
+
+    // A page is done when everything on it is.
+    fresh("iec-62443-2-4"); tid = E.state.activeTargetId;
+    E.setResponse(tid, br, { applicable: true, ml: "ML2" });
+    A.UI.go("ml-wizard");
+    ok(pos() === 1, "with the enhancement still open, the first page is still the one to do", "at " + pos());
+    E.setResponse(tid, re, { applicable: true, ml: "ML2" });
+    A.UI.__forgetWizardPlaces();
+    A.UI.go("ml-wizard");
+    ok(pos() === 2 && !!block("SP.01.02-BR"), "with both answered, it opens on the next page", "at " + pos());
+
+    // A base requirement without enhancements is a page of its own.
+    var lone = reqs.filter(function (r) { return !r.parentId && !reqs.some(function (x) { return x.parentId === r.id; }); })[0];
+    var steps = 0;
+    while (!block(lone.id) && steps++ < 80) btn(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/).click();
+    ok(!!block(lone.id) && main.querySelectorAll(".wizard-answer .ml-scale-row").length === 1 && !main.querySelector(".ml-re-block"),
+       "a base requirement without enhancements has its page to itself (" + lone.id + ")");
+
+    // Every requirement is on exactly one page.
+    fresh("iec-62443-2-4");
+    A.UI.go("ml-wizard");
+    var seen = {}, pages = 0, guard = 0;
+    while (guard++ < 100) {
+      pages++;
+      Array.prototype.forEach.call(main.querySelectorAll(".wizard-answer [data-req-id]"), function (n) { var k = n.getAttribute("data-req-id"); seen[k] = (seen[k] || 0) + 1; });
+      var nx = btn(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/);
+      if (!nx || nx.disabled) break;
+      nx.click();
+    }
+    var once = reqs.every(function (r) { return seen[r.id] === 1; });
+    ok(pages === 72 && once, "walking every page shows each of the 123 requirements exactly once", pages + " pages");
+
+    // ---- the list view is unchanged ------------------------------------------
+    A.UI.go("ml-element", "SP01");
+    var listScales = main.querySelectorAll(".ml-scale-row").length;
+    ok(listScales === E.getMLRequirementsByElement("SP01").length, "the list view still shows every requirement in its area", listScales);
+
+    // ---- an instrument without enhancements: one requirement per page ------
+    fresh("iec-62443-2-1-2024");
+    A.UI.go("ml-wizard");
+    var n21 = E.state.instrument.requirements.length;
+    ok(new RegExp("^\\s*Requirement\\s+1\\s+of\\s+" + n21 + "\\b").test(meta()), "62443-2-1:2024 keeps one requirement per page", meta());
+    ok(main.querySelectorAll(".wizard-answer .ml-scale-row").length === 1 && !main.querySelector(".ml-re-block"), "with no enhancement blocks");
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+  }
+});
+</script>
+</body></html>

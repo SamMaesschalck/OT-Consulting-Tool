@@ -63,7 +63,13 @@ are answered. Unknown and N/A count as answered. "Next unanswered" jumps
 forward over answered questions and carries on from the start. Places are kept
 per assessment and per wizard (the CRA's tracks separately) for the session
 only, so the project file is unchanged; a zone or site switch keeps the
-question on screen (`scripts/test-wizard-resume.html`).
+question on screen (`scripts/test-wizard-resume.html`). Where an instrument
+has requirement enhancements (62443-2-4, through each enhancement's
+`parentId`), the ML wizard shows a base requirement and its enhancements on one
+page, each with its own maturity level, evidence and notes, and points out an
+enhancement rated above its base requirement without blocking it; 2-4 is 72
+pages for 123 requirements. The list view and the instrument files are
+unchanged (`scripts/test-wizard-br-re.html`).
 `Ctrl+K` finds any requirement by code or keyword and scrolls to it.
 Answers carry evidence, notes, and N/A with a justification. 62443-3-3 adds
 zones and conduits with their own SL-T vector per FR, plus a system-wide

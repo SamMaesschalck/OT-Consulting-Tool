@@ -62,7 +62,7 @@ H.test(function (ok) {
       ok(b && !b.disabled, c.id + ": Next unanswered is offered");
       if (b) b.click();
       ok(pos() === 2, c.id + ": and moves to the next question still to answer", "at " + pos());
-      var nx = btnByText(main.querySelector(".wizard-footbar"), /^Next/);
+      var nx = btnByText(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/);
       if (nx) nx.click();
       ok(pos() === 3, c.id + ": Next moves on as before", "at " + pos());
       A.UI.go("report");
@@ -126,8 +126,8 @@ H.test(function (ok) {
     // ---- one place per assessment ------------------------------------------
     E.activateInstrument("nis2-assessment");
     A.UI.go("nis2-wizard");
-    var nb = btnByText(main.querySelector(".wizard-footbar"), /^Next/);
-    nb.click(); nb = btnByText(main.querySelector(".wizard-footbar"), /^Next/); nb.click();
+    var nb = btnByText(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/);
+    nb.click(); nb = btnByText(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/); nb.click();
     ok(pos() === 3, "NIS2 in the same file: its own place", "at " + pos());
     E.activateInstrument("ncsc-caf");
     A.UI.go("report");
@@ -141,7 +141,7 @@ H.test(function (ok) {
     // ---- the CRA keeps a place per track -----------------------------------
     fresh("eu-cra");
     A.UI.go("cra-wizard");
-    btnByText(main.querySelector(".wizard-footbar"), /^Next/).click();
+    btnByText(main.querySelector(".wizard-footbar"), /^Next(?! unanswered)/).click();
     ok(pos() === 2, "CRA organisation track: moved on", "at " + pos());
     btnByText(main, /^By /).click();
     ok(pos() === 1, "CRA product track: starts at its own first question", "at " + pos());

@@ -4107,7 +4107,8 @@ window.App.UI = (function () {
   }
   // cfg: { items, idx, unitNoun, groups:[{id,name,label}], curGroupIdx,
   //        groupOf(item)->{id,name,label}, answerFn(item), contextFn(item),
-  //        onNav(i), onJump(groupId), onList(groupId), isDone(item) }
+  //        onNav(i), onJump(groupId), onList(groupId), isDone(item),
+  //        progressItems (when a page holds several requirements: all of them) }
   function wizardShell(cfg) {
     var items = cfg.items, idx = cfg.idx, total = items.length, item = items[idx];
     var atStart = idx === 0, atEnd = idx >= total - 1;
@@ -4123,7 +4124,7 @@ window.App.UI = (function () {
     ]));
     wrap.appendChild(h("div", { class: "wizard-topbar" }, [
       stepper,
-      h("div", { class: "wizard-progress" }, [ h("div", { class: "wizard-progress-bar", style: "width:" + wizardAnsweredPct(items) + "%;" }, []) ])
+      h("div", { class: "wizard-progress" }, [ h("div", { class: "wizard-progress-bar", style: "width:" + wizardAnsweredPct(cfg.progressItems || items) + "%;" }, []) ])
     ]));
     if (E.state.engagement.targets.length > 1) wrap.appendChild(buildSitesToolbar());
     wrap.appendChild(h("div", { class: "card wizard-card" }, [
@@ -4337,7 +4338,46 @@ window.App.UI = (function () {
     for (var i = 0; i < all.length; i++) if (all[i].value === val) return all[i].label;
     return null;
   }
-  function mlWizardAnswer(req) {
+  // One page per base requirement, with its requirement enhancements on the
+  // same page (62443-2-4 carries `parentId` on each enhancement). Each keeps
+  // its own maturity level, evidence and notes: the standard rates them
+  // separately, so the page saves clicks without merging verdicts. An
+  // enhancement whose base requirement is not in the list (out of scope)
+  // gets a page of its own. Instruments without enhancements are unchanged:
+  // one requirement per page.
+  function mlWizardPages(items) {
+    var pageOf = {}, pages = [];
+    items.forEach(function (r) {
+      var p = r.parentId && pageOf[r.parentId];
+      if (p) { p.reqs.push(r); return; }
+      p = { id: r.id, base: r, reqs: [r], elementId: r.elementId };
+      pages.push(p); pageOf[r.id] = p;
+    });
+    return pages;
+  }
+  function mlRank(resp) {
+    if (!resp || resp.applicable === false) return null;
+    var o = (E.getMLAchievedScale().ordered || []).filter(function (s) { return s.value === resp.ml; })[0];
+    return o && typeof o.rank === "number" ? o : null;
+  }
+  function mlWizardPageAnswer(page) {
+    var tid = E.state.activeTargetId;
+    var out = h("div", { class: "ml-wizard-page" }, [ mlWizardAnswer(page.base) ]);
+    var baseLevel = mlRank(E.findResponse(tid, page.base.id));
+    page.reqs.slice(1).forEach(function (re) {
+      var lvl = mlRank(E.findResponse(tid, re.id));
+      // A warning, never a block: the judgement is the consultant's.
+      var above = lvl && baseLevel && lvl.rank > baseLevel.rank
+        ? h("p", { class: "hint warn ml-re-above", text: "Rated above its base requirement (" + baseLevel.label + ")." })
+        : null;
+      out.appendChild(h("div", { class: "ml-re-block" }, [
+        h("div", { class: "ml-re-label", text: "Requirement enhancement" }),
+        mlWizardAnswer(re, above)
+      ]));
+    });
+    return out;
+  }
+  function mlWizardAnswer(req, note) {
     var tid = E.state.activeTargetId;
     var resp = E.findResponse(tid, req.id) || { ml: null, applicable: true, evidence: "", notes: "" };
     var scale = E.getMLAchievedScale();
@@ -4358,7 +4398,8 @@ window.App.UI = (function () {
     var reqText = (req.verbatimText && req.verbatimText.trim()) ? req.verbatimText : (req.hint || "");
     if (reqText) kids.push(h("p", { class: "muted", style: "margin:6px 0 10px;", text: reqText }));
     kids.push(h("div", { class: "field", style: "margin-top:4px;" }, [ h("label", { text: "Maturity level" }), scaleRow ]));
-    return h("div", { class: "req" }, kids
+    if (note) kids.push(note);
+    return h("div", { class: "req", "data-req-id": req.id }, kids
       .concat(wizardEvidenceNotes(tid, req.id, resp, req.evidencePrompt))
       .concat([remediationBlock(req.id, renderMLWizardPage, { openOnGap: true })]));
   }
@@ -4371,17 +4412,21 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = mlWizardItems();
     if (!items.length) { refs.main.appendChild(h("p", { class: "muted", text: "No requirements to capture." })); return; }
-    var done = function (r) { return answeredOnActiveTarget(r.id); };
-    mlWizardIdx = wizardPlaceIdx("ml", items, mlWizardIdx, function (r) { return r.id; }, done);
+    var pages = mlWizardPages(items);
+    var grouped = pages.length < items.length;
+    // A page is done when the base requirement and every enhancement on it is.
+    var done = function (p) { return p.reqs.every(function (r) { return answeredOnActiveTarget(r.id); }); };
+    mlWizardIdx = wizardPlaceIdx("ml", pages, mlWizardIdx, function (p) { return p.id; }, done);
     var els = E.getMLElements().map(function (e) { return { id: e.id, name: e.name, label: e.id }; });
-    var item = items[mlWizardIdx];
+    var item = pages[mlWizardIdx];
     refs.main.appendChild(wizardShell({
-      items: items, idx: mlWizardIdx, unitNoun: "Requirement", isDone: done,
+      items: pages, idx: mlWizardIdx, unitNoun: grouped ? "Base requirement" : "Requirement", isDone: done,
+      progressItems: items,
       groups: els, curGroupIdx: els.map(function (e) { return e.id; }).indexOf(item.elementId),
       groupOf: function (it) { return els.filter(function (e) { return e.id === it.elementId; })[0] || { id: it.elementId, name: "" }; },
-      answerFn: mlWizardAnswer, contextFn: mlWizardContext,
+      answerFn: mlWizardPageAnswer, contextFn: function (p) { return mlWizardContext(p.base); },
       onNav: function (i) { mlWizardIdx = i; renderMLWizardPage(); },
-      onJump: function (eid) { for (var i = 0; i < items.length; i++) { if (items[i].elementId === eid) { mlWizardIdx = i; break; } } renderMLWizardPage(); },
+      onJump: function (eid) { for (var i = 0; i < pages.length; i++) { if (pages[i].elementId === eid) { mlWizardIdx = i; break; } } renderMLWizardPage(); },
       onList: function (eid) { go("ml-element", eid); }
     }));
   }
