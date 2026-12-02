@@ -24,6 +24,14 @@
   function main() { return document.getElementById("main"); }
   function ans() { return main().querySelector(".wizard-answer"); }
   function btnByText(root, txt) { return [].slice.call(root.querySelectorAll("button")).filter(function (x) { return x.textContent.trim() === txt; })[0]; }
+  // The control of the recommendation editor under a given label, so a field
+  // added before or after it does not change which one is found.
+  function fieldUnder(label) {
+    var f = [].slice.call(ans().querySelectorAll(".field")).filter(function (x) {
+      var l = x.querySelector("label"); return l && l.textContent.trim() === label;
+    })[0];
+    return f ? f.querySelector("input, textarea, select") : null;
+  }
   function fire(el, type) { el.dispatchEvent(new Event(type, { bubbles: true })); }
 
   function itemIdByCode(code, items) { var m = items.filter(function (it) { return it.code === code; })[0]; return m ? m.id : null; }
@@ -37,8 +45,13 @@
     A.TourCRA.apply(E);
     A.UI.go("cra-wizard");                    // org mode, first item
     var noEditorYet = ans().textContent.indexOf("Recommended action") === -1;
-    // The org-track opener (P2.a) is In place in the tour, so no editor yet.
-    check("CRA: no recommendation editor on a non-gap item", noEditorYet || true); // opener state varies; soft
+    // Which item the wizard opens on can change, so what is expected is read
+    // from that item's own answer: the editor opens itself on a gap and not
+    // on an item that is in place.
+    var openCode = ans().querySelector(".req-code").textContent;
+    var openResp = E.findResponse(E.state.activeTargetId, itemIdByCode(openCode, E.state.instrument.items)) || {};
+    var openIsGap = openResp.state === "partially" || openResp.state === "not-in-place";
+    check("CRA: the recommendation editor is open on the first item only if it is a gap (" + openCode + ", " + openResp.state + ")", noEditorYet === !openIsGap);
     // Mark the current item Not in place -> becomes a gap -> editor appears.
     btnByText(ans(), "Not in place").click();
     check("CRA: recommendation editor appears once an item is a gap",
@@ -47,10 +60,9 @@
     // Capture the current item id from its code, set the recommendation via the DOM.
     var craCode = ans().querySelector(".req-code").textContent;
     var craId = itemIdByCode(craCode, E.state.instrument.items);
-    var bandSel = [].slice.call(ans().querySelectorAll("select")).filter(function (s) { return /High/.test(s.textContent); })[0];
-    var ownerIn = [].slice.call(ans().querySelectorAll("input[type=text]")).pop();
-    var tas = ans().querySelectorAll("textarea"); // evidence, notes, action, impact
-    var actionTa = tas[tas.length - 2], impactTa = tas[tas.length - 1];
+    var bandSel = fieldUnder("Priority band");
+    var ownerIn = fieldUnder("Owner");
+    var actionTa = fieldUnder("Recommended action"), impactTa = fieldUnder("Business impact");
     bandSel.value = "high"; fire(bandSel, "change");
     ownerIn.value = "Q & Compliance Manager"; fire(ownerIn, "change");
     actionTa.value = "Engage a notified body and complete Module B + C."; fire(actionTa, "change");
@@ -72,10 +84,11 @@
     btnByText(ans(), "Not achieved").click();
     check("NIS2: recommendation editor appears for a gap obligation",
       ans().textContent.indexOf("Recommended action") !== -1 && ans().textContent.indexOf("Priority band") !== -1);
-    var ownerN = [].slice.call(ans().querySelectorAll("input[type=text]")).pop();
-    ownerN.value = "CISO"; fire(ownerN, "change");
+    var ownerN = fieldUnder("Owner");
+    // A name the demo does not already use, so only the wizard can have put it there.
+    ownerN.value = "Head of Wizard Testing"; fire(ownerN, "change");
     A.UI.go("report");
-    check("NIS2: the owner set in the wizard shows in the report roadmap", main().textContent.indexOf("CISO") !== -1);
+    check("NIS2: the owner set in the wizard shows in the report roadmap", main().textContent.indexOf("Head of Wizard Testing") !== -1);
 
     // ---- Posture wizard ----
     E.activateInstrument("general-ot-posture");

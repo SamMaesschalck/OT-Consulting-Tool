@@ -48,7 +48,8 @@ H.test(function (ok) {
     ok(/Achieved/.test(m.querySelector(".wizard-context").textContent), "context status pill updates to Achieved");
 
     // Next advances to A1.b
-    var nextBtn = btnByText(m, ".wizard-footbar .btn", /Next/);
+    // Anchored: "Next unanswered" sits before it in the footbar and says Next too.
+    var nextBtn = btnByText(m, ".wizard-footbar .btn", /^\s*Next ›\s*$/);
     ok(!!nextBtn, "Next button present");
     nextBtn.click(); m = main();
     ok(m.querySelector(".wizard-answer .req-code").textContent === "A1.b", "Next advances to A1.b", m.querySelector(".wizard-answer .req-code").textContent);
@@ -76,11 +77,19 @@ H.test(function (ok) {
     m.querySelector(".wizard-answer .caf-state-btn.caf-state-not").click(); m = main();
     var ansTxt = m.querySelector(".wizard-answer").textContent;
     ok(/Recommendation/.test(ansTxt) && /Recommended action/.test(ansTxt) && /Priority band/.test(ansTxt), "marking an outcome Not Achieved surfaces the inline remediation editor");
-    var band = m.querySelector(".wizard-answer select");
+    // The editor's fields, each found by its label rather than as the first
+    // select or text input of the answer column.
+    function recField(label) {
+      var f = [].slice.call(main().querySelectorAll(".wizard-answer .field")).filter(function (x) {
+        var l = x.querySelector("label"); return l && l.textContent.trim() === label;
+      })[0];
+      return f ? f.querySelector("select, input, textarea") : null;
+    }
+    var band = recField("Priority band");
     ok(!!band, "remediation priority-band select present");
     band.value = "high"; band.dispatchEvent(new Event("change", { bubbles: true }));
     ok((A.Engine.findResponse(tid, curId) || {}).priorityBand === "high", "setting priority band saves to the response (feeds the roadmap + exports)", curId);
-    var owner = m.querySelector(".wizard-answer input[type=text]");
+    var owner = recField("Owner");
     owner.value = "Head of OT Security"; owner.dispatchEvent(new Event("change", { bubbles: true }));
     ok((A.Engine.findResponse(tid, curId) || {}).owner === "Head of OT Security", "setting the owner saves to the response");
     // No longer a gap: the editor STAYS, because it now holds the owner and
@@ -95,7 +104,8 @@ H.test(function (ok) {
        "with the typed owner still on the response");
     // An outcome that is neither a gap nor written up keeps the editor folded
     // away behind an affordance.
-    var nextBtn = btnByText(m, ".wizard-footbar .btn", /Next/);
+    // Anchored: "Next unanswered" sits before it in the footbar and says Next too.
+    var nextBtn = btnByText(m, ".wizard-footbar .btn", /^\s*Next ›\s*$/);
     if (nextBtn) {
       nextBtn.click(); m = main();
       var freshTxt = m.querySelector(".wizard-answer").textContent;

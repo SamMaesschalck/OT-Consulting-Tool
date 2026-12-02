@@ -64,8 +64,9 @@ H.test(function (ok, done) {
     chain = chain.then(function () {
       E.activateInstrument(id);
       A.UI.go("report");
-      var cb = document.querySelector("#main .check-row input[type=checkbox]");
-      ok(!!cb && /what good looks like/i.test(cb.parentNode.textContent), id + ": the report page has the option");
+      // The option by its wording, not as the first check-row on the page.
+      var cb = [].slice.call(document.querySelectorAll("#main .check-row")).filter(function (r) { return /what good looks like/i.test(r.textContent); }).map(function (r) { return r.querySelector("input[type=checkbox]"); })[0];
+      ok(!!cb, id + ": the report page has the option");
       ok(cb && cb.checked, id + ": and it is ticked by default");
       var good = firstRoadmapGood();
       ok(!!good, id + ": the first roadmap item's question has its own good-practice text");

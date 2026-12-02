@@ -22,7 +22,7 @@ H.test(function (ok) {
 
   // ---- the text is in the app, and it is the current LICENCE.txt ----------
   var text = (A.Data.shared || {}).licence || "";
-  ok(/PROPRIETARY LICENCE/.test(text) && /Copyright \(c\) 2026 SolutionsPT/.test(text) && /England and Wales/.test(text),
+  ok(/PROPRIETARY LICENCE/.test(text) && /Copyright \(c\) \d{4} SolutionsPT/.test(text) && /England and Wales/.test(text),
      "the full licence text is carried into the app as data", text.slice(0, 60));
   var file = null;
   try {

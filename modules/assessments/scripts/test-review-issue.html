@@ -334,8 +334,13 @@ H.test(function (ok, done) {
   });
   step(function (m) {
     ok(!m.querySelector('[data-review-warning="subset-not-reviewed"]'), "with every zone ticked, nothing is said about a subset");
-    var boxes = m.querySelectorAll('input[type="checkbox"]');
-    ok(boxes.length > 1, "the dialog lists the zones");
+    // The zones' own tick boxes, each found by the zone it names, so another
+    // option in the dialog is never taken for one.
+    var zoneNames = E.state.engagement.targets.map(function (t) { return t.name; });
+    var boxes = Array.prototype.filter.call(m.querySelectorAll("label"), function (l) {
+      return zoneNames.indexOf(l.textContent.trim()) !== -1 && !!l.querySelector('input[type="checkbox"]');
+    }).map(function (l) { return l.querySelector('input[type="checkbox"]'); });
+    ok(boxes.length > 1 && boxes.length === zoneNames.length, "the dialog lists the zones", boxes.length + " of " + zoneNames.length);
     boxes[0].checked = false; boxes[0].dispatchEvent(new Event("change"));
     var line = m.querySelector('[data-review-warning="subset-not-reviewed"]');
     ok(!!line && /The review covered all \d+ /.test(line.textContent), "unticking one says the report is not the one the reviewers read", line && line.textContent);

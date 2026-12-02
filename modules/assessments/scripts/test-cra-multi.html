@@ -137,7 +137,17 @@ window.docx = (function () {
           check("each product gets its own P1 results section", count(/P1 - [^\n]*SentinelEdge IDS-2200/g) >= 1 && count(/P1 - [^\n]*SentinelEdge IDS-4400/g) >= 1);
           check("each product gets its own P3 results section", count(/P3 - [^\n]*SentinelEdge IDS-2200/g) >= 1 && count(/P3 - [^\n]*SentinelEdge IDS-4400/g) >= 1);
           check("combined roadmap tags organisation-wide gaps", allText.indexOf("Applies to: Organisation-wide") !== -1);
-          check("organisation-wide gaps are de-duplicated (5 org gaps once each)", count(/Applies to: Organisation-wide/g) === 5);
+          // How many organisation-wide gaps there are comes from the scores:
+          // each distinct organisation-scoped item on any product's roadmap.
+          var orgGapIds = {};
+          ((E.scoreAllTargets() || {}).perTarget || []).forEach(function (pt) {
+            ((pt.result || {}).roadmap || []).forEach(function (it) {
+              if (window.App.ScoringCRA.itemScope(inst, it.itemId) === "organisation") orgGapIds[it.itemId] = true;
+            });
+          });
+          var orgGaps = Object.keys(orgGapIds).length;
+          check("organisation-wide gaps are de-duplicated (" + orgGaps + " org gaps once each, " + count(/Applies to: Organisation-wide/g) + " printed)",
+            orgGaps > 1 && count(/Applies to: Organisation-wide/g) === orgGaps);
           check("combined roadmap tags per-product gaps", allText.indexOf("Applies to: SentinelEdge IDS-4400") !== -1);
           check("scorecard shows per-product tile groups", allText.indexOf("Conformance profile by layer and product") !== -1);
           check("readiness page present", allText.indexOf("CRA readiness summary") !== -1);

@@ -327,7 +327,7 @@
         ok(packItem("Z1:T2").status === "finding" && packItem("Z1:T3").status === "met", "the review pack agrees");
         var tr2 = RX.buildWorkbook(P()).getWorksheet("Threat register");
         ok(rowWhere(tr2, "ID", "T2").getCell(col(tr2, "Above tolerable?")).value === "Yes" && rowWhere(tr2, "ID", "T3").getCell(col(tr2, "Above tolerable?")).value === "No", "the Excel register agrees");
-        ok(col(tr2, "Impact by category") === 23 && rowWhere(tr2, "ID", "T3").getCell(23).value === "Financial loss: Serious" && !rowWhere(tr2, "ID", "T1").getCell(23).value, "Excel: the impact by category is a last column, filled where captured", String(col(tr2, "Impact by category")));
+        ok(col(tr2, "Impact by category") > 0 && !tr2.getRow(1).getCell(col(tr2, "Impact by category") + 1).value && rowWhere(tr2, "ID", "T3").getCell(col(tr2, "Impact by category")).value === "Financial loss: Serious" && !rowWhere(tr2, "ID", "T1").getCell(col(tr2, "Impact by category")).value, "Excel: the impact by category is a last column, filled where captured", String(col(tr2, "Impact by category")));
         var crs = RX.buildWorkbook(P()).getWorksheet("Criteria");
         ok(findRow(crs, "Consequence categories") && findRow(crs, "Safety (injury / loss of life)").getCell(2).value === "Low" && findRow(crs, "Environmental release / damage").getCell(2).value === "Medium (general tolerable risk)", "Excel: the Criteria sheet lists the categories and their tolerable risk");
         RT.navigate("spec");
@@ -378,7 +378,7 @@
           ok(a1.consequenceSource === "HAZOP" && rowA.querySelector("datalist option[value='Business impact analysis']"), "the source is typed, with the usual ones offered");
           var rkw = RX.buildWorkbook(P()).getWorksheet("Ranking");
           var ra = rowWhere(rkw, "System", "DCS");
-          ok(col(rkw, "Consequence source") === 8 && ra.getCell(8).value === "HAZOP" && ra.getCell(col(rkw, "Consequence by category")).value === "Loss of production / essential function: Severe" && col(rkw, "Zone") === 6, "Excel: the Ranking sheet gains the source and the category columns at its end");
+          ok(col(rkw, "Consequence source") > col(rkw, "Zone") && ra.getCell(col(rkw, "Consequence source")).value === "HAZOP" && ra.getCell(col(rkw, "Consequence by category")).value === "Loss of production / essential function: Severe" && col(rkw, "Zone") > 0 && col(rkw, "Consequence by category") > col(rkw, "Consequence source") && !rkw.getRow(1).getCell(col(rkw, "Consequence by category") + 1).value, "Excel: the Ranking sheet gains the source and the category columns at its end");
           type(rowA.querySelector('input[data-field="hla-source"]'), "");
           ok(!("consequenceSource" in a1), "cleared, the source goes");
           a1.consequenceSource = "HAZOP";

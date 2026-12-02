@@ -114,8 +114,12 @@ H.test(function (ok, done) {
     ok(has(p, "The weakest alignment is in C Detecting cyber security events, where 6 of 7 outcomes are Partially Achieved or Not Achieved."),
        "CAF demo (Word): names C (6 of 7) rather than B (10 of 19)", p.filter(function (x) { return /weakest alignment/.test(x); })[0]);
     var i = p.indexOf("Where to focus first");
-    ok(i !== -1 && p[i + 3] === "C Detecting cyber security events" && p[i + 4] === "6 of 7 below expected",
-       "CAF demo (Word): Where to focus first leads with C on the same order", p.slice(i, i + 5).join(" | "));
+    // The first card under the heading, found by its count line and not by
+    // how many paragraphs sit between the heading and the card.
+    var k = -1;
+    for (var j = i + 1; i !== -1 && j < p.length && j <= i + 12 && k === -1; j++) if (/ below expected$/.test(p[j])) k = j;
+    ok(k > i + 1 && p[k - 1] === "C Detecting cyber security events" && p[k] === "6 of 7 below expected",
+       "CAF demo (Word): Where to focus first leads with C on the same order", p.slice(i, i + 6).join(" | "));
     ok(has(p, "measured by the share of their applicable outcomes below the expected state."), "CAF demo (Word): the focus cards say they are ranked by share");
     ok(has(p, "The weakest objective is the one with the largest share of its applicable outcomes below the expected state."), "CAF demo (Word): How to read explains the pick");
     var st = screenText("ncsc-caf");
@@ -147,7 +151,7 @@ H.test(function (ok, done) {
     // The competent-authority point, said once, in the Status box.
     ok(count(p, "Only the relevant competent authority can make that determination.") === 1, "NIS2 (Word): the competent-authority point is made once");
     var box = p.indexOf("Limits of this gap analysis");
-    ok(box !== -1 && p[box + 1].indexOf("Only the relevant competent authority can make that determination.") !== -1, "NIS2 (Word): it sits in the Status box");
+    ok(box !== -1 && p.slice(box + 1, box + 4).some(function (x) { return x.indexOf("Only the relevant competent authority can make that determination.") !== -1; }), "NIS2 (Word): it sits in the Status box");
     ok(!has(p, "intended to support improvement and to prepare for engagement with the regulator"), "NIS2 (Word): the paragraph that repeated the Status box is gone");
     ok(!/not_determination/.test(JSON.stringify(A.Data.instruments["nis2-assessment"].narrative.boilerplate)) &&
        !/not_determination/.test(JSON.stringify(A.Data.instruments["nis2-quick-gap"].narrative.boilerplate)), "NIS2 packs no longer carry the paragraph");

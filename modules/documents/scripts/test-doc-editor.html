@@ -388,7 +388,7 @@
     ok(blk("b2") && order() === "b1,b2,b3,b4,b5" && sel().type === "blocks" && sel().ids[0] === "b2", "and undo puts it back, selected", order() + " " + JSON.stringify(sel()));
     // bytes that did not come back
     open([{ id: "b1", type: "kept", kind: "chart", xml: "<w:r/>", rels: [{ id: "sptK1", type: "t", part: "p1" }], width: 300, height: 200, floating: false, text: "" }], { parts: { p1: { name: "word/charts/chart1.xml", contentType: "application/xml", blob: null, missing: true, rels: [] } } });
-    ok(/This drawing could not be restored/.test(el("b1").textContent) && !/Kept from the original/.test(el("b1").textContent), "a kept object with a missing part says it could not be restored", el("b1").textContent);
+    ok(/This drawing could not be restored/.test(el("b1").textContent) && !/prints unchanged/.test(el("b1").textContent), "a kept object with a missing part says it could not be restored", el("b1").textContent);
 
     // ---- block selection, moving, and formats on a block selection ----
     var table = { id: "b4", type: "table", header: 1, cols: [1, 1], rows: [

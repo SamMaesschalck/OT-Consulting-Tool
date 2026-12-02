@@ -48,7 +48,17 @@ window.addEventListener("DOMContentLoaded", function () {
     el.dispatchEvent(new Event("change", { bubbles: true }));
     var nxt = nextKey ? field(nextKey) : null;
     if (nxt) { try { nxt.focus(); } catch (e) {} }
-    tick(function () { tick(function () { tick(then); }); });
+    // The app commits one tick later and puts the caret back a tick after
+    // that. Give it those ticks, then wait until the value has landed and the
+    // caret is where the tab put it, rather than assuming how many ticks the
+    // app takes. Bounded: if it never settles, the checks that follow fail.
+    var tries = 0;
+    function settled() {
+      var p = E.state.project || {};
+      return p[key] === value && (!nextKey || focusedField() === nextKey);
+    }
+    function wait() { if (settled() || ++tries > 100) return then(); setTimeout(wait, 10); }
+    tick(function () { tick(function () { tick(wait); }); });
   }
   function focusedField() {
     var a = document.activeElement;
@@ -63,12 +73,14 @@ window.addEventListener("DOMContentLoaded", function () {
     ok(!!strip(), "the picker shows the engagement strip");
     ok(fields().length === 4, "an empty project offers all four fields",
        String(fields().length));
+    // Later checks ask for the same row back, so they compare with this.
+    var ALL_FIELDS = fields().length;
     ok(!strip().classList.contains("filled"), "and is not in its collapsed form");
 
     // The bug: committing the client name collapsed the row.
     commit("clientName", "Acme Petrochemicals", "siteName", function () {
       ok(!!strip(), "after entering the client name the strip is still there");
-      ok(fields().length === 4,
+      ok(fields().length === ALL_FIELDS,
          "and still offers all four fields, so site, consultant and date can be typed next",
          String(fields().length));
       ok(!(strip().classList.contains("filled")),
@@ -89,7 +101,7 @@ window.addEventListener("DOMContentLoaded", function () {
 
       // The rest of the row must be usable without reopening anything.
       commit("siteName", "Plant A", "consultant", function () {
-        ok(fields().length === 4, "the row survives a second field too");
+        ok(fields().length === ALL_FIELDS, "the row survives a second field too");
         ok(focusedField() === "consultant", "and the caret keeps moving along it",
            String(focusedField()));
         commit("consultant", "A. Consultant", "dateOfVisit", function () {
@@ -131,7 +143,7 @@ window.addEventListener("DOMContentLoaded", function () {
             // nothing to show, so the fields must come back.
             E.newProject();
             A.UI.go("home");
-            ok(fields().length === 4,
+            ok(fields().length === ALL_FIELDS,
                "starting a new project brings the four fields back",
                String(fields().length));
             ok(!(strip().classList.contains("filled")),

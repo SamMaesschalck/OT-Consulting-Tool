@@ -178,7 +178,7 @@
     // ---- C. conduit notes: SL-T and channels beside the line -------------------------
     var Ld = ZM.layout(MG.normaliseProject(clone(window.SPT_TOUR_PROJECT)), RT.suggestZone);
     ok(ZM.noteText({ slTargetByFR: { IAC: 2, SI: 3 }, channels: ["OPC UA"] }) === "SL-T 3 · OPC UA" && ZM.noteText({ slTargetByFR: {}, channels: [] }) === "", "a note is the highest SL-T and the channels, or nothing");
-    ok(Ld.notes.length >= 2 && Ld.notes.every(function (n) { return /^(SL-T \d)?( · )?/.test(n.text) && n.text; }), "the demo's conduits carry their SL-T and channels where they fit", Ld.notes.map(function (n) { return n.id + " " + n.text; }).join("; "));
+    ok(Ld.notes.length >= 2 && Ld.notes.every(function (n) { return /^(SL-T \d( · .+)?|(?!SL-T ).+)$/.test(n.text); }), "the demo's conduits carry their SL-T and channels where they fit", Ld.notes.map(function (n) { return n.id + " " + n.text; }).join("; "));
     geometryClean(Ld, "the demo with no levels");
     var plain = clone(demo); plain.conduits.forEach(function (c) { c.channels = []; Object.keys(c.slTargetByFR).forEach(function (fr) { c.slTargetByFR[fr] = null; }); });
     ok(ZM.layout(plain, RT.suggestZone).notes.length === 0, "a conduit with no SL-T and no channel has no note");

@@ -169,7 +169,9 @@
     var box = T.controls(doc, table());
     bar.appendChild(box);
     var btns = box.querySelectorAll("button");
-    ok(box.getAttribute("role") === "group" && box.getAttribute("aria-label") === "Table" && btns.length === 12, "the controls are one named group of twelve buttons");
+    ok(box.getAttribute("role") === "group" && box.getAttribute("aria-label") === "Table", "the controls are one named group");
+    var acts = "rowAbove rowBelow delRow colLeft colRight delCol header equal narrower wider land remove".split(" ").filter(function (a) { return !box.querySelector('button[data-act="' + a + '"]'); });
+    ok(acts.length === 0, "with a button for each thing a table can be asked to do", "missing: " + acts.join(", "));
     ok(Array.prototype.every.call(btns, function (x) { return x.textContent.trim() && x.title && x.getAttribute("tabindex") === "-1" && x.type === "button"; }), "every button has a name and a hint, and none is a Tab stop of its own");
     var names = Array.prototype.map.call(btns, function (x) { return x.textContent; });
     ok(names.every(function (n) { return /^[A-Z][a-z ]+$/.test(n); }), "button names are plain sentence case", names.join(", "));

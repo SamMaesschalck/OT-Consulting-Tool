@@ -105,7 +105,7 @@ H.test(function (ok, done) {
     try { w.localStorage.removeItem(w.ReviewTool.KEY_REVIEWER); } catch (e) {}
     ok(w.document.title === "OT Cyber Report Review Tool" && /Open a review pack/.test(w.document.getElementById("main").textContent), "the review tool starts on its welcome page, from file://");
     ok(w.ReviewTool.loadTexts([{ name: savedPack.name, text: savedPack.text }]) === 1, "it opens the pack the assessment tool wrote");
-    ok(/Acme|Northbridge|Harbour|Castlefield|\w/.test(w.document.getElementById("pack-summary").textContent), "and shows whose it is");
+    ok(!!pack1.engagement.client && w.document.getElementById("pack-summary").textContent.indexOf(pack1.engagement.client) !== -1, "and shows whose it is", w.document.getElementById("pack-summary").textContent);
     var blocks = pack1.documents[0].blocks;
     var paras = blocks.filter(function (b) { return b.type === "paragraph" && !b.front && b.text.length > 40; });
     window.__paras = paras;
@@ -233,16 +233,18 @@ H.test(function (ok, done) {
     ok(/Changes requested/.test(txt) && /Approved with comments/.test(txt), "and each reviewer's verdict");
     ok(main.querySelectorAll(".rv-group").length >= 1, "grouped by section");
     // Filters
-    function setFilter(idx, val) {
-      var s = main.querySelectorAll(".rv-filters select")[idx];
+    // Found by its label, not its place in the row: the reviewer filter is
+    // only there with more than one reviewer.
+    function setFilter(label, val) {
+      var s = Array.prototype.filter.call(main.querySelectorAll(".rv-filters .rv-filter"), function (l) { return l.textContent.trim().indexOf(label) === 0; })[0].querySelector("select");
       s.value = val; s.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    setFilter(1, "must-fix");
+    setFilter("Severity", "must-fix");
     ok(main.querySelectorAll(".rv-comment").length === 2, "filtering by severity");
-    setFilter(1, "");
-    setFilter(2, "R. Okafor");
+    setFilter("Severity", "");
+    setFilter("Reviewer", "R. Okafor");
     ok(main.querySelectorAll(".rv-comment").length === 1, "and by reviewer");
-    setFilter(2, "");
+    setFilter("Reviewer", "");
     // Won't change needs a reason.
     var c0 = main.querySelector(".rv-comment"), id0 = c0.getAttribute("data-comment-id");
     c0.querySelector(".rv-wont").click();

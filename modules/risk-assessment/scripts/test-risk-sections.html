@@ -488,7 +488,7 @@
         RP.setSection("highLevel", "method-and-limitations", { hidden: true });
         var saved = JSON.stringify(P());
         // Phase 4 moved the schema to 0.3 (links and three ratings); the overrides themselves still add none.
-        ok(JSON.parse(saved).schema === "spt-risk-project/0.3", "the file format's schema has not moved for them: the field is optional");
+        ok(JSON.parse(saved).schema === w.RiskApp.Model.PROJECT_SCHEMA, "the file format's schema has not moved for them: the field is optional");
         ok(RT.loadProjectText(saved), "a project with overrides loads");
         ok(RP.sectionOf("detailed", "executive-summary").title === "Saved detailed title" && RP.sectionOf("highLevel", "method-and-limitations").hidden === true, "and they come back, per report");
         // Wording fixes: "What we found" became "Findings". A file saved before the rename keeps

@@ -344,7 +344,7 @@
       ok(owner("C3").assessment.depth === "grouped" && /^A compromised client on the out-of-scope corporate network/.test(owner("C3").assessment.considered) && d.activeElement === main().querySelector('[data-owner-id="C3"] select[data-field="depth-with"]'),
         "a new depth keeps what was typed for the old one, and the keyboard lands on what the new one needs");
       var opts = [].map.call(main().querySelectorAll('[data-owner-id="C3"] select[data-field="depth-with"] option'), function (o) { return o.value; }).filter(Boolean);
-      ok(same(opts, ["Z1", "Z2", "Z3", "Z4", "C2"].filter(function (id) { return E.depthOf(owner(id), P()).depth === "detailed"; })) && opts.indexOf("C3") < 0 && opts.indexOf("C1") < 0, "it can be grouped only with one assessed in detail", opts.join());
+      ok(opts.length > 0 && same(opts, P().zones.concat(P().conduits).filter(function (o) { return o.id !== "C3" && E.depthOf(o, P()).depth === "detailed"; }).map(function (o) { return o.id; })) && opts.indexOf("C3") < 0 && opts.indexOf("C1") < 0, "it can be grouped only with one assessed in detail", opts.join());
       change(main().querySelector('[data-owner-id="C3"] select[data-field="depth-with"]'), "Z3");
       ok(owner("C3").assessment.withId === "Z3" && /Threat scenarios on Z3/.test(main().querySelector('[data-owner-id="C3"] [data-part="depth"]').textContent) && d.activeElement === main().querySelector('[data-owner-id="C3"] select[data-field="depth-with"]'),
         "grouped, it shows which zone holds the threats, and the keyboard stays");

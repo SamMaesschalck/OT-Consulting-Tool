@@ -186,7 +186,8 @@
       var demoAssets = []; DEMO.zones.forEach(function (z) { z.assets.forEach(function (a) { demoAssets.push(a); }); });
       ok(demoAssets.every(function (a) { return all.indexOf(a.classification) >= 0; }), "every asset's classification prints");
       var as = RX.buildWorkbook(P()).getWorksheet("Assets");
-      ok(as.getRow(2).getCell(12).value === "Process critical" && as.getRow(2).getCell(13).value === "High", "Excel: the Assets sheet has them too", as.getRow(2).values.slice(1).join("|"));
+      function asCol(name) { var k = 0; as.getRow(1).eachCell(function (c, i) { if (c.value === name) k = i; }); return as.getRow(2).getCell(k || 99).value; }
+      ok(asCol("Classification") === "Process critical" && asCol("Business value") === "High", "Excel: the Assets sheet has them too", as.getRow(2).values.slice(1).join("|"));
       ok(!DASH.test(all), "no dashes");
 
       // ---- D. the demo keeps zero problems, and its approvals stand ------------------------------------

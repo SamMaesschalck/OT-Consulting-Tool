@@ -50,7 +50,8 @@ window.addEventListener("DOMContentLoaded", function () {
     var host0 = renders(s, "the report renders with nothing answered");
     ok(host0.textContent.indexOf("NaN") === -1 && host0.textContent.indexOf("undefined") === -1,
        "the empty report contains no NaN or undefined");
-    ok(/not been assessed|Not assessed|no requirements have been answered|0 of/i.test(host0.textContent),
+    // "0 of" must be a bare nought: "10 of 51" is not an empty assessment.
+    ok(/not been assessed|Not assessed|no requirements have been answered|(^|[^\d.])0 of \d/i.test(host0.textContent),
        "the empty report says the assessment has not been carried out");
 
     // ---- 2. every requirement met at the target -------------------------

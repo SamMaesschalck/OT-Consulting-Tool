@@ -70,19 +70,21 @@ async function run(ok) {
   var ci = main.querySelector('[data-comment-id="c-item"]');
   var box = ci.closest("details"); if (box) box.open = true;
   ci.querySelector(".rv-go").click();
-  await poll(function () { return document.getElementById("rv-back-page"); }, 5000).catch(function () {});
+  await poll(function () { return document.getElementById("rv-back-page"); }).catch(function () {});
   ok(!main.querySelector(".review-card [data-comment-id]"), "Go to on an item comment leaves the report page");
   var bar = document.getElementById("rv-back-page");
   if (!bar) ok.note("page: " + ((main.querySelector("h1, h2") || {}).textContent || "?") + "; card holder connected: " + !!document.querySelector(".rv-panel") + "; back in card: " + !!document.querySelector(".rv-back"));
   ok(!!bar && !!bar.querySelector(".rv-back-go") && bar.classList.contains("rv-back") && bar.parentNode === document.body, "and a Back to the comment bar is on the page it went to (the card's own bar, fixed in place)");
   bar.querySelector(".rv-back-go").click();
   await poll(function () { return main.querySelector('[data-comment-id="c-item"]'); });
-  await wait(100);
+  // Wait for what is about to be checked, not for a fixed time; if it never
+  // comes the check below fails.
+  await poll(function () { var c = main.querySelector('[data-comment-id="c-item"]'); return !document.getElementById("rv-back-page") && !!c && (!c.closest("details") || c.closest("details").open); }).catch(function () {});
   var again = main.querySelector('[data-comment-id="c-item"]');
   ok(!document.getElementById("rv-back-page") && !!again && (!again.closest("details") || again.closest("details").open), "Back opens the report page at the comment, and the bar goes");
   // Close takes it away without moving.
   main.querySelector('[data-comment-id="c-item"] .rv-go').click();
-  await poll(function () { return document.getElementById("rv-back-page"); }, 5000).catch(function () {});
+  await poll(function () { return document.getElementById("rv-back-page"); }).catch(function () {});
   var bar2 = document.getElementById("rv-back-page");
   ok(!!bar2, "the bar is back after another Go to");
   bar2.querySelector(".rv-back-close").click();

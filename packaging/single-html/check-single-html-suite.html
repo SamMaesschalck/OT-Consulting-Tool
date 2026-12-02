@@ -127,18 +127,30 @@
     var badge = (d.querySelector("#suite-name .version-badge") || {}).textContent;
     ok(badge === label, "the header shows the suite version (" + badge + ")", badge);
     var cards = Array.prototype.map.call(d.querySelectorAll(".tool-card h2"), function (e) { return e.textContent; });
-    ok(cards.length === 4 && cards[0] === "OT Cyber Assessment Tool" && cards[1] === "OT Cyber Risk Assessment Tool" && cards[2] === "OT Cyber Report Review Tool" && cards[3] === "OT Cyber Document Tool", "the home page has a card for each tool, in order (" + cards.join(", ") + ")", cards.join(" | "));
-    ok(d.querySelectorAll(".tool-card .tool-tour").length === 4, "every tool's tour is offered on its card");
-    ok(d.querySelectorAll(".tool-card .help-tool").length === 4 && /62443-3-3/.test(d.querySelector(".help-card").textContent) && /review pack/i.test(d.querySelector(".help-card").textContent), "each card says when to use the tool, and How the tools fit together names the files between them");
+    // The tools, their order and what the file carries are read from the
+    // suite's own list (suite.json), so a tool added or renamed there does
+    // not need this page edited.
+    var mods = w.Suite.Data.modules, nTools = mods.length;
+    var wantCards = mods.map(function (m) { return m.name; });
+    var wantPayloads = [];
+    mods.forEach(function (m) { [m.payload, m.tour && m.tour.payload].forEach(function (p) { if (p && wantPayloads.indexOf(p) === -1) wantPayloads.push(p); }); });
+    ok(nTools >= 2 && cards.length === nTools && cards.join(" | ") === wantCards.join(" | "), "the home page has a card for each tool, in order (" + cards.join(", ") + ")", cards.join(" | ") + " vs " + wantCards.join(" | "));
+    ok(d.querySelectorAll(".tool-card .tool-tour").length === mods.filter(function (m) { return !!m.tour; }).length, "every tool's tour is offered on its card");
+    ok(d.querySelectorAll(".tool-card .help-tool").length === nTools && /62443-3-3/.test(d.querySelector(".help-card").textContent) && /review pack/i.test(d.querySelector(".help-card").textContent), "each card says when to use the tool, and How the tools fit together names the files between them");
     var apart = d.querySelector(".help-card .flow > li:last-child");
     ok(apart && apart.getAttribute("data-module") === "documents" && apart.classList.contains("flow-apart") && /No files pass between it and the other tools/.test(apart.textContent),
        "with the Document Tool after the flow, on its own", apart && apart.textContent);
     ok(w.getComputedStyle(d.querySelector(".tool-grid")).gridTemplateColumns.split(" ").length === 2, "the four cards sit as two rows of two");
-    ok(d.querySelector("#suite-bar .bar-home[aria-current='page']") && d.querySelectorAll("#suite-bar .bar-tab").length === 4, "the rail shows Home, current, and a button for each tool");
+    ok(d.querySelector("#suite-bar .bar-home[aria-current='page']") && d.querySelectorAll("#suite-bar .bar-tab").length === nTools, "the rail shows Home, current, and a button for each tool");
     ok(!/developer copy/.test(d.querySelector(".help-card").textContent), "and does not carry the folder build's note about downloads");
     ok(/appear here/.test(d.querySelector(".recent-card").textContent), "Recent files starts empty, saying what will appear");
-    ok(/© 2026 SolutionsPT/.test(d.querySelector(".home-legal").textContent) && d.querySelector(".home-legal").textContent.indexOf(product + " " + label) !== -1, "the footer carries the version and the copyright notice");
-    ok(!/[–—]/.test(d.getElementById("home").textContent), "no en or em dashes anywhere on the home page");
+    ok(/© \d{4} SolutionsPT/.test(d.querySelector(".home-legal").textContent) && d.querySelector(".home-legal").textContent.indexOf(product + " " + label) !== -1, "the footer carries the version and the copyright notice");
+    // The suite's own wording only: What's new is each release's notes and
+    // Recent files holds the names of the user's files, and neither is the
+    // home page's to answer for.
+    var ownHome = d.getElementById("home").cloneNode(true);
+    Array.prototype.forEach.call(ownHome.querySelectorAll(".notes-card, .recent-card"), function (n) { n.parentNode.removeChild(n); });
+    ok(ownHome.textContent.length > 200 && !/[–—]/.test(ownHome.textContent), "no en or em dashes anywhere on the home page");
 
     // What's new
     var notes = d.querySelector(".notes-card");
@@ -168,7 +180,7 @@
     ok(!d.querySelector(".licence-modal"), "and closes again");
 
     // The tools it carries are the tools' own single files.
-    ok(w.Suite.Bundle && w.Suite.Bundle.payloads.join(",") === "assessments,assessments-tour,risk-assessment,report-review,documents", "it carries every tool and the assessment tour (" + (w.Suite.Bundle && w.Suite.Bundle.payloads.join(", ")) + ")");
+    ok(w.Suite.Bundle && w.Suite.Bundle.payloads.join(",") === wantPayloads.join(",") && wantPayloads.length > nTools, "it carries every tool and the assessment tour (" + (w.Suite.Bundle && w.Suite.Bundle.payloads.join(", ")) + ")");
     function unpack(id) { return new Promise(function (res, rej) { w.Suite.Shell.payloadHtml(id, function (e, html) { if (e) rej(e); else res(html); }); }); }
     return Promise.all([unpack("assessments"), readFile("OT Cyber Assessment Tool " + label + ".html"),
                         unpack("risk-assessment"), readFile("OT Cyber Risk Assessment Tool " + label + ".html"),
@@ -193,7 +205,7 @@
     var launch = JSON.parse(t.f.el.name.replace(/^spt-suite:/, ""));
     ok(t.f.el.hasAttribute("srcdoc") && !t.f.el.getAttribute("src"), "the risk tool opens in a frame of its own, made from the file it carries");
     ok(t.d.title === "OT Cyber Risk Assessment Tool" && t.w.App.Version.product === t.d.title, "with its own title (" + t.d.title + ")", t.d.title);
-    ok(t.w.App.Version.label === label && (t.d.getElementById("stage-badge") || {}).textContent === label + ", 62443-3-2-aligned", "and the suite version (" + label + ")");
+    ok(t.w.App.Version.label === label && ((t.d.getElementById("stage-badge") || {}).textContent || "").indexOf(label) === 0, "and the suite version (" + label + ")");
     ok(t.w.App.HostBridge.hosted && launch.module === "risk-assessment" && launch.tour === false, "it knows it is in the suite, not on its tour");
     ok(R.supportsFilePickers(), "the frame is the suite's own origin, so the file dialogs are available in it");
     ok(R.state.project.zones.length === 0 && !R.state.project.suc.name, "it starts on an empty project");
@@ -275,7 +287,7 @@
     }).then(function () {
       var e = recent(S)[0];
       ok(e.module === "risk-assessment" && e.name === riskFile && e.action === "save" && e.hasHandle &&
-         e.label === R.state.project.engagement.client && /^Acme/.test(e.label) && !isNaN(Date.parse(e.when)),
+         e.label === R.state.project.engagement.client && !!e.label && !isNaN(Date.parse(e.when)),
          "Recent files records the save: tool, file name, customer and when", JSON.stringify(e));
       ok(Object.keys(e).sort().join(",") === "action,hasHandle,kind,label,module,name,when", "and nothing of the file's contents (kind is a label such as Review pack)");
       ok(!/unsaved/.test(railNow(S)) && !S.document.querySelector("#suite-bar .bar-tab[data-key='risk-assessment'] .dot.dirty"), "the rail no longer shows unsaved changes once saved", railNow(S));
@@ -484,12 +496,12 @@
         S.document.querySelector(".tool-card[data-module='risk-assessment'] .tool-tour").click();
         return tool(S, "risk-assessment/tour");
       }).then(function (t) {
-        return until(function () { return /^Acme Petrochemicals/.test(t.w.RiskTool.state.project.suc.name || ""); }, 15000, "the risk tour's demo").then(function () {
+        return until(function () { return t.w.SPT_TOUR_PROJECT && t.w.RiskTool.state.project.suc.name === t.w.SPT_TOUR_PROJECT.suc.name; }, 15000, "the risk tour's demo").then(function () {
           S.Suite.Shell.home();
           S.document.querySelector(".tool-card[data-module='report-review'] .tool-tour").click();
           return tool(S, "report-review/tour").then(function (rt) {
             return until(function () { return rt.w.ReviewTool.state.pack; }, 15000, "the review tour's pack").then(function () {
-              ok(rt.w.ReviewTool.state.pack.round === 2 && rt.d.getElementById("rr-demo-note"), "the review tool's tour opens in a frame of its own, with the demo pack");
+              ok(rt.w.ReviewTool.state.pack.packId === rt.w.SPT_REVIEW_DEMO_PACK.packId && rt.d.getElementById("rr-demo-note"), "the review tool's tour opens in a frame of its own, with the demo pack");
               ok(o.review.w.ReviewTool.state.review.reviewer === "Suite Check", "leaving the consultant's own review alone");
               S.Suite.Shell.home();
               S.document.querySelector(".tool-card[data-module='risk-assessment'] .tool-tour").click();

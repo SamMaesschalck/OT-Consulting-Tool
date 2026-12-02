@@ -52,6 +52,18 @@
   function keys(o) { return o ? Object.keys(o).sort().join(",") : ""; }
   function flat(t) { return String(t || "").replace(/\s+/g, " "); }
   function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // Waits for a state, a bounded number of times, then goes on either way:
+  // the checks after it say what is missing if it never came.
+  function settle(test, ms) {
+    var tries = Math.ceil((ms || 5000) / 50);
+    return new Promise(function (res) {
+      (function go() {
+        var v; try { v = test(); } catch (e) { v = null; }
+        if (v || --tries < 0) return res(!!v);
+        setTimeout(go, 50);
+      })();
+    });
+  }
   function bytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   var PNG = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR42mNkYPhfz0AEYBxVSF+FAP5FDvcfRYWgAAAAAElFTkSuQmCC";
 
@@ -96,7 +108,8 @@
       remove: function (id) { delete kept[id]; return Promise.resolve(); },
       ok: function () { return Promise.resolve(true); }
     };
-    var saved = [];
+    var saved = [], picsBefore = 0;
+    function pictures() { return T.state.doc ? T.state.doc.blocks.filter(function (b) { return b.type === "picture"; }).length : 0; }
     A.DocStorage.download = function (blob, name) { saved.push({ blob: blob, name: name }); };
     w.showSaveFilePicker = undefined;
 
@@ -128,10 +141,11 @@
     ["info", "preview", "issue", "report", "about", "edit"].forEach(function (p) {
       chain = chain.then(function () {
         T.go(p);
-        // The Issue page runs its check after it is drawn.
-        return pause(p === "issue" ? 1500 : 100).then(function () {
+        // The Issue page runs its check after it is drawn, off the main
+        // thread: its answer is waited for, not timed.
+        return (p === "issue" ? settle(function () { return doc.querySelector("#dp-todo-list, #dp-todo-none, #dp-todo-error"); }, 20000) : pause(100)).then(function () {
           var el = doc.getElementById(p === "edit" ? "paper" : "main");
-          r.pages.push({ name: p, len: flat(el.textContent).length });
+          r.pages.push({ name: p, at: T.state.page, len: flat(el.textContent).length });
           if (p === "about") r.about = /Copyright and licence/.test(el.textContent) && el.textContent.indexOf(A.Version.product + " " + A.Version.label) !== -1;
           if (p === "edit") { r.blocks = doc.querySelectorAll("#paper [data-block-id]").length; r.editable = doc.querySelectorAll("#paper [contenteditable]:not([contenteditable=false])").length; }
         });
@@ -149,7 +163,7 @@
       // A Word file, as Load gives one: it is read, and the report opens.
       return T.load(new w.File([bytes(window.Fixtures["fx-vector"])], "A Word file.docx"));
     }).then(function (opened) {
-      return pause(200).then(function () {
+      return settle(function () { return T.state.page === "report" && T.state.doc && T.state.doc.importReport; }, 10000).then(function () {
         var d = T.state.doc, kinds = [];
         A.DocModel.each(d, function (b) { kinds.push(b.type === "kept" ? "kept:" + b.kind : b.type); });
         r.imported = opened + " | " + T.state.page + " | " + kinds.join(",") + " | " + JSON.stringify(d.importReport && d.importReport.carried);
@@ -158,9 +172,10 @@
         d.info.title = "Brought in";
         T.go("edit");
         var last = d.blocks[d.blocks.length - 1];
+        picsBefore = pictures();
         return Promise.resolve(A.DocEditor.insertPictureFile(new w.File([bytes(PNG)], "dot.png", { type: "image/png" }), last.id));
       });
-    }).then(function () { return pause(300); }).then(function () {
+    }).then(function () { return settle(function () { return pictures() > picsBefore; }, 10000); }).then(function () {
       var d = T.state.doc;
       r.inserted = d.blocks.filter(function (b) { return b.type === "picture"; }).length + " pictures after the insert";
       return T.exportBlob("draft").then(function (blob) { return describe(w, blob); });
@@ -210,7 +225,8 @@
       ok(single.tool === folder.tool && single.house === folder.house && single.model === folder.model, "DocumentTool, HouseDocx and DocModel expose the same functions");
       ok(single.docx && folder.docx, "the docx library is loaded in both");
       ok(single.demo === folder.demo && /^doc-demo \| .+ \| \d+ blocks \| 1 pictures \| [1-9]\d* parts$/.test(single.demo) && single.tour && folder.tour, "the tour opens the demo document (" + single.demo + ")", folder.demo);
-      ok(single.pages.length === folder.pages.length && single.pages.length === 6, "the same pages (" + single.pages.length + ")", folder.pages.length + " vs " + single.pages.length);
+      function opened(x) { return x.at === x.name; }
+      ok(single.pages.length === folder.pages.length && single.pages.length === 6 && single.pages.every(opened) && folder.pages.every(opened), "the same pages (" + single.pages.length + ")", folder.pages.length + " vs " + single.pages.length);
       folder.pages.forEach(function (a, i) {
         var b = single.pages[i] || {};
         ok(b.name === a.name && b.len === a.len && b.len > 200, "page '" + a.name + "' renders identically (" + b.len + " chars)", a.len + " vs " + b.len);

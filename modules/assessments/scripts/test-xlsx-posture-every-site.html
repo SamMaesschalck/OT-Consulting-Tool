@@ -87,10 +87,13 @@ H.test(function (ok, done) {
   var domB = dom.slice(1).filter(function (r) { return r[0] === "Bravo"; });
   ok(domA.length === inst.domains.length && domB.length === inst.domains.length,
      "every domain is listed for each supplier", domA.length + " + " + domB.length + " of " + inst.domains.length);
-  ok(domA.every(function (r) { return String(r[3]).charAt(0) === "A"; }), "Alpha's domains carry Alpha's grades",
-     domA.map(function (r) { return r[3]; }).join(","));
-  ok(domB.every(function (r) { return String(r[3]).charAt(0) === "F"; }), "Bravo's domains carry Bravo's grades",
-     domB.map(function (r) { return r[3]; }).join(","));
+  // The grade column is found by its heading, not by its place in the row.
+  var cGrade = dom[0].indexOf("Grade");
+  ok(cGrade > 0, "the domain results have a Grade column", JSON.stringify(dom[0]));
+  ok(domA.every(function (r) { return String(r[cGrade]).charAt(0) === "A"; }), "Alpha's domains carry Alpha's grades",
+     domA.map(function (r) { return r[cGrade]; }).join(","));
+  ok(domB.every(function (r) { return String(r[cGrade]).charAt(0) === "F"; }), "Bravo's domains carry Bravo's grades",
+     domB.map(function (r) { return r[cGrade]; }).join(","));
 
   // ---- Priority: both suppliers ranked ---------------------------------
   var pri = rowsOf(wb, "Priority");

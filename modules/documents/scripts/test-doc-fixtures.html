@@ -24,8 +24,17 @@
 <script>
 (function () {
   var lines = [], fail = 0;
-  function ok(c, n, d) { lines.push((c ? "PASS " : "FAIL ") + n + (!c && d ? " - " + d : "")); if (!c) fail++; }
+  // Written out as it goes, so a run cut short shows the last line reached.
+  function ok(c, n, d) {
+    lines.push((c ? "PASS " : "FAIL ") + n + (!c && d ? " - " + d : "")); if (!c) fail++;
+    document.getElementById("out").textContent = lines.join("\n") + "\n\nincomplete";
+  }
+  // Unzipping is real work no timer stands for, and the virtual clock runs
+  // out the moment nothing is queued: a timer kept waiting holds the page
+  // open until the tests finish.
+  var beat = setInterval(function () {}, 20);
   function finish() {
+    clearInterval(beat);
     lines.push("", fail === 0 ? "ALL TESTS PASSED" : fail + " FAILED");
     document.getElementById("out").textContent = lines.join("\n");
   }

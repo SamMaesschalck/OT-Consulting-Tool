@@ -44,8 +44,16 @@
 <script>
 (function () {
   var lines = [], failed = 0;
-  function ok(c, name, detail) { lines.push((c ? "PASS " : "FAIL ") + name + (!c && detail ? " - " + detail : "")); if (!c) failed++; }
-  function finish() { lines.push("", failed ? failed + " FAILED" : "ALL TESTS PASSED"); document.getElementById("out").textContent = lines.join("\n"); }
+  // Written out as it goes, so a run cut short shows the last line reached.
+  function ok(c, name, detail) {
+    lines.push((c ? "PASS " : "FAIL ") + name + (!c && detail ? " - " + detail : "")); if (!c) failed++;
+    document.getElementById("out").textContent = lines.join("\n") + "\n\nincomplete";
+  }
+  // Packing and reading a Blob are real work no timer stands for, and the
+  // virtual clock runs out the moment nothing is queued: a timer kept waiting
+  // holds the page open until the tests finish.
+  var beat = setInterval(function () {}, 20);
+  function finish() { clearInterval(beat); lines.push("", failed ? failed + " FAILED" : "ALL TESTS PASSED"); document.getElementById("out").textContent = lines.join("\n"); }
   var D = window.docx, A = window.App, M = A.DocModel;
   var NONE = { style: "none", size: 0, color: "auto" };
   var NB = { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE };

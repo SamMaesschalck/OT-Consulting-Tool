@@ -57,12 +57,17 @@
     basis.observations.push({ name: "Test HMI", method: "walkthrough" });
     A.Engine.touchBasisOfAssessment();
     A.Engine.activateInstrument("iec-62443-3-3"); // re-render engagement with the rows
-    var removeBtns = [].slice.call(document.querySelectorAll("#main button")).filter(function (b) { return b.textContent === "Remove"; });
+    // Only the Remove buttons of the basis register: the page has other cards.
+    function basisRemoveBtns() {
+      var card = [].slice.call(document.querySelectorAll("#main .card")).filter(function (c) { var t = c.querySelector(".card-h h2"); return t && t.textContent === "Basis of assessment"; })[0];
+      return card ? [].slice.call(card.querySelectorAll("button")).filter(function (b) { return b.textContent === "Remove"; }) : [];
+    }
+    var removeBtns = basisRemoveBtns();
     ok(removeBtns.length === 3, "each basis row (person/document/system) has a Remove button", "got " + removeBtns.length);
     ok(removeBtns.every(function (b) { return b.className.indexOf("ghost") < 0; }), "basis Remove buttons are not invisible ghost buttons");
     removeBtns[0].click();
     ok(A.Engine.getBasisOfAssessment().interviews.length === 0, "clicking Remove deletes the person row");
-    var remaining = [].slice.call(document.querySelectorAll("#main button")).filter(function (b) { return b.textContent === "Remove"; });
+    var remaining = basisRemoveBtns();
     ok(remaining.length === 2, "remaining rows still removable after a delete", "got " + remaining.length);
     // Clear the rows this test added, then confirm the register is empty again
     // (i.e. only consultant-entered rows ever exist - guidance is never auto-added).
@@ -103,7 +108,7 @@
     STG.saveProjectToFile(A.Engine.getProjectFile(), {}, function (r1) {
       ok(r1.ok && r1.method === "file" && r1.name === "proj.json", "save-in-place: first save asks where and writes the file");
       var parsed = null; try { parsed = JSON.parse(written[0].text); } catch (e) {}
-      ok(parsed && parsed.schemaVersion === "2.0", "save-in-place: written content is the v2 project file");
+      ok(parsed && !!STG.SCHEMA_VERSION && parsed.schemaVersion === STG.SCHEMA_VERSION, "save-in-place: written content is the v2 project file");
       STG.saveProjectToFile(A.Engine.getProjectFile(), {}, function (r2) {
         ok(r2.ok && pickCount === 1 && written.length === 2, "save-in-place: second save OVERWRITES the same file (no dialog, no (1) copy)");
         STG.saveProjectToFile(A.Engine.getProjectFile(), { saveAs: true }, function (r3) {

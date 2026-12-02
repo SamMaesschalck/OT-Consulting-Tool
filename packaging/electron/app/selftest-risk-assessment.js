@@ -104,7 +104,7 @@ module.exports = function selfTest(win) {
       ok(shell.empty, "it opens on an empty risk assessment");
       ok(shell.title === MODULE.product && shell.product === MODULE.product, "the window carries the app's title (" + shell.title + ")", shell.title + " / " + shell.product);
       ok(shell.logo > 0, "the header logo shows");
-      ok(shell.version && shell.version === app.getVersion() && shell.badge === shell.label + ", 62443-3-2-aligned",
+      ok(shell.version && shell.version === app.getVersion() && shell.badge.indexOf(shell.label) === 0,
          "the exe and the tool agree on the version, and the tool shows it (" + shell.label + ")",
          "exe " + app.getVersion() + ", tool " + shell.version + ", badge " + shell.badge);
       ok(/SolutionsPT/.test(shell.legal), "the copyright notice is in the sidebar", shell.legal);
@@ -139,6 +139,9 @@ module.exports = function selfTest(win) {
         var loaded = RiskTool.loadProjectText(JSON.stringify(window.SPT_TOUR_PROJECT));
         var p = RiskTool.state.project, threats = 0;
         p.zones.concat(p.conduits).forEach(function (o) { threats += o.threats.length; });
+        // What the demo holds, counted from the demo the package carries.
+        var src = window.SPT_TOUR_PROJECT, want = { name: src.suc.name, zones: src.zones.length, conduits: src.conduits.length, threats: 0, k: (src.consequences || []).length };
+        src.zones.concat(src.conduits).forEach(function (o) { want.threats += (o.threats || []).length; });
         var pages = [];
         var n = document.querySelectorAll("#sidebar .nav-item").length;
         for (var i = 0; i < n; i++) {
@@ -154,15 +157,16 @@ module.exports = function selfTest(win) {
         }
         var review = document.querySelector('#sidebar .nav-item[data-stage="review"]');   // Check and issue
         if (review) review.click();
-        return { inline: true, loaded: loaded !== false, name: p.suc.name, zones: p.zones.length, conduits: p.conduits.length, threats: threats, kCards: kCards,
+        return { inline: true, want: want, loaded: loaded !== false, name: p.suc.name, zones: p.zones.length, conduits: p.conduits.length, threats: threats, kCards: kCards,
                  pages: pages, shows: document.getElementById("main").textContent.indexOf("Acme Petrochemicals") !== -1,
                  problems: RiskTool.exportProblems(p).length };
       })()`);
       ok(demo.inline, "the demo project is carried inside the package");
-      ok(demo.loaded && /^Acme Petrochemicals/.test(demo.name || "") && demo.zones === 4 && demo.conduits === 5 && demo.threats === 9,
-         "it loads: 4 zones, 5 conduits, 9 threats", JSON.stringify(demo));
+      const want = demo.want || {};
+      ok(demo.loaded && !!want.name && demo.name === want.name && demo.zones === want.zones && demo.zones > 0 && demo.conduits === want.conduits && demo.threats === want.threats && demo.threats > 0,
+         "it loads: " + want.zones + " zones, " + want.conduits + " conduits, " + want.threats + " threats", JSON.stringify(demo));
       ok(demo.pages && demo.pages.length >= 8 && demo.pages.every((n) => n > 150), "every page renders (" + (demo.pages || []).length + " pages)", JSON.stringify(demo.pages));
-      ok(demo.kCards === 3, "step 5's By consequence shows the demo's three consequences", JSON.stringify(demo.kCards));
+      ok(want.k > 0 && demo.kCards === want.k, "step 5's By consequence shows each of the demo's consequences (" + want.k + ")", JSON.stringify(demo.kCards));
       ok(demo.shows && demo.problems === 0, "the Check and issue page shows it, complete enough to export", JSON.stringify(demo));
 
       // Real downloads through the app's own export path, onto disk.

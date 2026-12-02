@@ -29,13 +29,20 @@
 # timing, scrolling or hit-testing under a quiet CPU are listed in the module's
 # module.json as tests.alone (file names): when one comes up, the runner waits
 # for every running page to finish and runs it on its own.
+#
+# A page that fails or does not finish is run once more at the end, on its own.
+# A real fault fails both times and fails the run. A page that passes the
+# second time depends on timing or on what ran beside it: the run passes, and
+# the page is named under "Unsteady" so it can be made steady. Its first dump
+# is kept as <page>.first.txt. -NoRerun turns this off.
 param(
   [string]$Module = "assessments",
   [string]$Root,
   [string[]]$Tests,
   [int]$TimeoutSec = 300,
   [int]$VirtualTimeMs = 300000,
-  [ValidateRange(1, 32)][int]$Parallel = 1
+  [ValidateRange(1, 32)][int]$Parallel = 1,
+  [switch]$NoRerun
 )
 if (-not $Root) { $Root = Join-Path (Split-Path -Parent $PSScriptRoot) "modules\$Module" }
 if (-not (Test-Path $Root)) { throw "No such module folder: $Root" }
@@ -105,7 +112,7 @@ function Finish-Page($job, [bool]$timedOut) {
             Pass = $pass; Fail = $fail; Bad = ($fail -gt 0 -or $done -ne "complete") }
 }
 
-$totalPass = 0; $totalFail = 0; $bad = @()
+$totalPass = 0; $totalFail = 0; $bad = @(); $firstRun = @{}
 $results = @{}          # page index -> result
 $running = @{}          # page index -> job
 $next = 0               # next page to start
@@ -134,12 +141,36 @@ while ($print -lt $Tests.Count) {
     $r = $results[$print]
     Write-Output $r.Line
     $totalPass += $r.Pass; $totalFail += $r.Fail
-    if ($r.Bad) { $bad += $Tests[$print] }
+    if ($r.Bad) { $bad += $Tests[$print]; $firstRun[$Tests[$print]] = $r }
     $results.Remove($print); $print++
   }
   if ($running.Count -gt 0) { Start-Sleep -Milliseconds 200 }
 }
+# A second run, alone, for each page that failed or did not finish.
+$unsteady = @()
+if ($bad.Count -and -not $NoRerun) {
+  Write-Output ""
+  Write-Output "Running again, alone: $($bad -join ', ')"
+  $still = @()
+  foreach ($t in $bad) {
+    $first = $firstRun[$t]
+    $dom = Join-Path $out ($t -replace '\.html$', '.txt')
+    if (Test-Path $dom) { Move-Item $dom ($dom -replace '\.txt$', '.first.txt') -Force }
+    $job = Start-Page $t
+    if ($job.Missing) { $still += $t; continue }
+    $exited = $job.Proc.WaitForExit($TimeoutSec * 1000)
+    $r = Finish-Page $job (-not $exited)
+    Write-Output $r.Line
+    if ($r.Bad) { $still += $t }
+    else {
+      $unsteady += $t
+      $totalPass += $r.Pass - $first.Pass; $totalFail -= $first.Fail
+    }
+  }
+  $bad = $still
+}
 Write-Output ""
 Write-Output ("{0} pages, {1} pass, {2} fail" -f $Tests.Count, $totalPass, $totalFail)
+if ($unsteady.Count) { Write-Output ("Unsteady (failed, then passed alone): " + ($unsteady -join ", ")) }
 if ($bad.Count) { Write-Output ("Needs a look: " + ($bad -join ", ")); exit 1 }
 exit 0

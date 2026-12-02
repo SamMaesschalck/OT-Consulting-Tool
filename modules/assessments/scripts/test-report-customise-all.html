@@ -204,7 +204,10 @@ window.docx = (function () {
         if (modal) {
           ok(/Recommendation/.test(modal.textContent),
              tag + ": titled a recommendation, not a remediation");
-          var ta = modal.querySelectorAll("textarea")[1];
+          // By its label, not its place among the dialogue's textareas.
+          var ta = [].slice.call(modal.querySelectorAll(".field")).filter(function (x) {
+            var l = x.querySelector("label"); return l && l.textContent.trim() === "Recommended action";
+          })[0].querySelector("textarea");
           ok(/Worth doing anyway/.test(ta.value), tag + ": holding the advice already recorded", ta.value);
           ta.value = "Edited advice for " + id + ".";
           clickIn(modal, "Save");

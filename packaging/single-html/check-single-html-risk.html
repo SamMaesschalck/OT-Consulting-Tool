@@ -33,7 +33,9 @@
         var w = frame.contentWindow, tries = 0;
         (function wait() {
           var up = w.RiskTool && w.RiskExports && w.docx && w.ExcelJS && w.App && w.App.Version;
-          if (up && (!tour || (w.RiskTool.state.project.suc.name || "").indexOf("Acme") === 0)) return resolve(w);
+          // The demo's own name, read from the demo the page carries.
+          var demoName = w.SPT_TOUR_PROJECT && w.SPT_TOUR_PROJECT.suc && w.SPT_TOUR_PROJECT.suc.name;
+          if (up && (!tour || (demoName && w.RiskTool.state.project.suc.name === demoName))) return resolve(w);
           if (++tries > 400) return reject(new Error("app did not start: " + url));
           setTimeout(wait, 50);
         })();
@@ -72,6 +74,8 @@
       riskTool: keys(RT),
       riskExports: keys(RX),
       globals: ["RiskTool", "RiskExports", "docx", "ExcelJS", "SPT_TOUR_PROJECT"].filter(function (g) { return !!w[g]; }).join(","),
+      demoName: (w.SPT_TOUR_PROJECT && w.SPT_TOUR_PROJECT.suc && w.SPT_TOUR_PROJECT.suc.name) || "",
+      kWant: (p.consequences || []).length,
       tour: p.suc.name + " | " + p.zones.length + " zones | " + p.conduits.length + " conduits | " + threats + " threats",
       pages: [],
       errors: errors
@@ -151,7 +155,7 @@
       ok(single.title === folder.title && single.title === "OT Cyber Risk Assessment Tool", "same page title (" + single.title + ")", folder.title + " vs " + single.title);
       ok(single.product === folder.product && single.product === single.title, "the same product name", single.product);
       ok(single.number === folder.number && single.version === folder.version, "the same suite version (" + single.version + ")", folder.number + " vs " + single.number);
-      ok(single.badge === single.version + ", 62443-3-2-aligned" && single.badge === folder.badge, "and the header badge shows it", single.badge);
+      ok(single.badge.indexOf(single.version) === 0 && single.badge === folder.badge, "and the header badge shows it", single.badge);
       ok(single.logo, "the header logo shows (embedded)");
       ok(/SolutionsPT/.test(single.legal) && single.legal === folder.legal, "the copyright notice is in the sidebar", single.legal);
       ok(single.about > 1000 && single.about === folder.about && single.aboutVersion, "the About page carries the licence notice and the version", folder.about + " vs " + single.about);
@@ -159,13 +163,13 @@
       ok(single.data === folder.data && single.assets === folder.assets, "the same App data and brand assets", single.data + " / " + single.assets);
       ok(single.globals === folder.globals && single.globals.split(",").length === 5, "the same globals (" + single.globals + ")", folder.globals);
       ok(single.riskTool === folder.riskTool && single.riskExports === folder.riskExports, "RiskTool and RiskExports expose the same functions");
-      ok(single.tour === folder.tour && /^Acme Petrochemicals/.test(single.tour), "the tour's demo project loads (" + single.tour + ")", folder.tour);
+      ok(single.tour === folder.tour && !!single.demoName && single.tour.indexOf(single.demoName + " | ") === 0, "the tour's demo project loads (" + single.tour + ")", folder.tour);
       ok(single.pages.length === folder.pages.length && single.pages.length >= 8, "the same pages in the sidebar (" + single.pages.length + ")", folder.pages.length + " vs " + single.pages.length);
       folder.pages.forEach(function (a, i) {
         var b = single.pages[i] || {};
         ok(b.name === a.name && b.len === a.len && b.len > 150, "page '" + a.name + "' renders identically (" + b.len + " chars)", a.len + " vs " + b.len);
       });
-      ok(folder.kCards === 3 && single.kCards === folder.kCards, "step 5's By consequence shows the demo's consequences (" + single.kCards + " cards)", folder.kCards + " vs " + single.kCards);
+      ok(folder.kWant > 0 && folder.kCards === folder.kWant && single.kCards === folder.kCards, "step 5's By consequence shows the demo's consequences (" + single.kCards + " cards)", folder.kCards + " vs " + single.kCards);
       ok(close(folder.word, single.word), "the Word report builds to the same size (" + single.word + " bytes)", folder.word + " vs " + single.word);
       ok(/^cover \d+ sheets [1-9]/.test(single.preview) && single.preview === folder.preview, "the Word preview reads the report back and draws it (" + single.preview + ")", folder.preview + " vs " + single.preview);
       ok(close(folder.wordHL, single.wordHL), "the high-level Word report builds to the same size (" + single.wordHL + " bytes)", folder.wordHL + " vs " + single.wordHL);

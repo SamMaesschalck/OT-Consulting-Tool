@@ -51,8 +51,8 @@
     function change(el, v) { el.value = v; el.dispatchEvent(new w.Event("change", { bubbles: true })); }
     function type(el, v) { el.focus(); el.value = v; el.dispatchEvent(new w.Event("input", { bubbles: true })); }
     function toast() { return d.getElementById("toast"); }
-    // Step 1's tolerable risk select (the only one offering Very high without a data attribute).
-    function tolSel() { return [].filter.call(main().querySelectorAll("select"), function (s) { return [].some.call(s.options, function (o) { return o.value === "very-high"; }) && !s.getAttribute("data-field") && !s.getAttribute("data-action"); })[0]; }
+    // Step 1's tolerable risk select, found by its label (was: the only select offering Very high without a data attribute).
+    function tolSel() { var f = [].filter.call(main().querySelectorAll(".field"), function (x) { var l = x.querySelector("label"); return l && l.textContent === "Tolerable risk"; })[0]; return f ? f.querySelector("select") : null; }
     function toastUndo() { return toast().querySelector('[data-action="toast-undo"]'); }
     function ctrlZ(target) {
       var e = new w.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
@@ -140,9 +140,10 @@
     // ---- remove a zone, a conduit and an asset (step 3), undone with Ctrl+Z --------------------
     ZP.select("zone", "Z3"); RT.navigate("zones");
     before = snap();
+    // The conduits that do not reach Z3 stay: read from the demo before the click (was: the ids written here).
+    var allC = P().conduits.length, keepC = P().conduits.filter(function (c) { return c.fromZone !== "Z3" && c.toZone !== "Z3"; }).map(function (c) { return c.id; }).join();
     act(main().querySelector('[data-detail="zone"] .card-h .btn.danger'));
-    // Step 5: C4 and C5 join Z4 to Z1 and Z2, so they stay (was: no conduit left).
-    ok(!owner("Z3") && P().conduits.map(function (c) { return c.id; }).join() === "C4,C5", "remove a zone: it goes with the conduits that reach it");
+    ok(!owner("Z3") && P().conduits.length < allC && P().conduits.map(function (c) { return c.id; }).join() === keepC, "remove a zone: it goes with the conduits that reach it", P().conduits.map(function (c) { return c.id; }).join() + " / " + keepC);
     ok(!!toastUndo(), "the toast offers Undo");
     RT.navigate("home");
     var e = ctrlZ();
@@ -158,7 +159,7 @@
     ZP.select("zone", "Z1"); RT.navigate("zones");
     before = snap();
     var name1 = owner("Z1").assets[1].name;
-    act(main().querySelector('[data-detail="zone"] .asset-row:nth-child(2) .btn.danger'));
+    act(main().querySelector('[data-detail="zone"] [data-asset-name="1"]').closest(".asset-row").querySelector(".btn.danger"));
     ok(owner("Z1").assets.every(function (a) { return a.name !== name1; }), "remove an asset");
     viaToast("remove an asset", before);
     ok(d.activeElement === main().querySelector('[data-detail="zone"] [data-asset-name="1"]'), "the keyboard on its name");

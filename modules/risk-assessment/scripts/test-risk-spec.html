@@ -67,8 +67,8 @@
     main().querySelector('[data-action="add-zone"]').click();
     main().querySelector('[data-action="add-zone"]').click();
     ok(P().zones.length === 2 && detail().getAttribute("data-detail") === "zone" && detail().getAttribute("data-owner-id") === "Z2", "+ Add zone adds a zone and opens it in the detail panel");
-    var cards = [].slice.call(main().querySelectorAll(":scope > .card, :scope > .zones-layout"));
-    ok(cards[0] && cards[0].querySelector(".zone-map-wrap svg") && main().querySelector(".zones-layout"), "the drawing is on top, above the tables and the panel");
+    var zmap = main().querySelector(".zone-map-wrap"), zlay = main().querySelector(".zones-layout");
+    ok(!!zmap && !!zmap.querySelector("svg") && !!zlay && !!(zmap.compareDocumentPosition(zlay) & w.Node.DOCUMENT_POSITION_FOLLOWING) && !zlay.contains(zmap), "the drawing is on top, above the tables and the panel");
     ok(main().querySelectorAll('[data-zone-row]').length === 2 && main().querySelectorAll('[data-detail]').length === 1, "a compact table lists both zones, and one is open in the panel");
     var box1 = main().querySelector('.zone-map-wrap g[data-zone-id="Z1"]');
     ok(!!box1 && box1.getAttribute("role") === "button" && box1.getAttribute("tabindex") === "0", "a zone's box in the drawing is a button");
@@ -187,9 +187,9 @@
     ok(it.stage === "suc" && it.doc === "both" && it.target.kind === "criteria", "in step 1, for both reports");
     tick(crit.querySelector('input[data-action="tolerable-confirmed"]'), true);
     ok(P().srs.tolerableConfirmed === P().srs.tolerableRisk && !has(texts(), /Tolerable risk is not confirmed/), "ticking Confirmed with the asset owner records the band confirmed");
-    change(main().querySelector('[data-check-anchor="criteria"] select'), "high");
+    change(fieldIn(main().querySelector('[data-check-anchor="criteria"]'), "Tolerable risk"), "high");
     ok(!RT.tolerableConfirmed() && has(texts(), /Tolerable risk is not confirmed/) && /Confirmed when tolerable risk was medium\./.test(main().querySelector('[data-check-anchor="criteria"]').textContent), "changing the tolerable risk afterwards leaves it unconfirmed, and says so");
-    change(main().querySelector('[data-check-anchor="criteria"] select'), "medium");
+    change(fieldIn(main().querySelector('[data-check-anchor="criteria"]'), "Tolerable risk"), "medium");
     ok(RT.tolerableConfirmed(), "and back at the band confirmed, it is confirmed again");
 
     // ---- step 6: the specification ------------------------------------------------------
@@ -365,7 +365,7 @@
       ok(cs.getCell(2, col(cs, "Assessment depth")).value === "Grouped with Z3" && /^Assessed with Z3/.test(cs.getCell(2, col(cs, "Basis")).value) && cs.getCell(3, col(cs, "Connection")).value === "external network" && cs.getCell(3, col(cs, "Direction")).value === "Both ways" && cs.getCell(2, col(cs, "Direction")).value === "One way, Z1 to Z3", "Excel: the Conduits sheet carries the depth, what it rests on, the connection and the direction");
       var q = clone(P()); q.assessmentType = "high-level"; q.srs.highLevelAssets[0].detailed = { required: true, reason: "" };
       var rk = RX.buildWorkbook(q).getWorksheet("Ranking");
-      ok(col(rk, "Detailed assessment") === 8 && !col(RX.buildWorkbook(P()).getWorksheet("Ranking"), "Detailed assessment"), "Excel: a high-level-only job's ranking has the decision column, a full one's does not");
+      ok(col(rk, "Detailed assessment") > 0 && !col(RX.buildWorkbook(P()).getWorksheet("Ranking"), "Detailed assessment"), "Excel: a high-level-only job's ranking has the decision column, a full one's does not");
       return w.docx.Packer.toBlob(RX.buildWordDoc(q, { highLevelOnly: true })).then(function (b) { return DB.unzip(b); }).then(function (parts) {
         var px = paragraphsOf(new w.TextDecoder().decode(parts.filter(function (x) { return x.name === "word/document.xml"; })[0].bytes));
         var rkAt = px.indexOf("High-level risk ranking");
@@ -415,7 +415,7 @@
       var p = demo();
       // ---- the demo: names, not ids, for its channels ----
       ok(p.conduits.map(function (c) { return c.channels.join(", "); }).join(" | ") === "OPC UA | VPN, RDP through the jump host | HTTPS | DCS engineering protocol, PLC programming protocol | SIS engineering protocol", "the demo's channels and protocols are named, not ids (step 5: C4 and C5 too)", p.conduits.map(function (c) { return c.channels.join(", "); }).join(" | "));
-      ok(sheetCol(RX.buildWorkbook(p).getWorksheet("Conduits"), "Channels and protocols") === 5, "and the Excel Conduits sheet calls the column what the page and Word call it");
+      ok(sheetCol(RX.buildWorkbook(p).getWorksheet("Conduits"), "Channels and protocols") > 0, "and the Excel Conduits sheet calls the column what the page and Word call it");
 
       // ---- every approver, not only the first, is read for the sign-off ----
       p.approvals[0].approved = false; p.approvals[0].fingerprint = ""; p.approval.approved = false;
@@ -622,7 +622,8 @@
         rIn.value = rIn.value + " Reviewed."; rIn.dispatchEvent(new w.Event("input", { bubbles: true }));
         rIn.dispatchEvent(new w.Event("change", { bubbles: true }));
         nextEl.focus();   // where the browser's Tab goes
-        return wait(50);
+        // The redraw is waited for (the reason field it replaces leaves the page), not a fixed time.
+        return (function until(n) { return wait(25).then(function () { return !rIn.isConnected || n <= 0 ? wait(25) : until(n - 1); }); })(40);
       }).then(function () {
         var all2 = [].slice.call(main().querySelectorAll("a[href], button, input, select, textarea, summary, [tabindex]"));
         ok(d.activeElement !== d.body && main().contains(d.activeElement) && all2.indexOf(d.activeElement) === all2.indexOf(detail().querySelector('input[data-reason="sep-temporary"]')) + 1 && /Reviewed\.$/.test(P().zones[3].separation.temporary.reason), "after Tab out of a reason, the redraw keeps the focus on the next control", d.activeElement && d.activeElement.outerHTML.slice(0, 80));

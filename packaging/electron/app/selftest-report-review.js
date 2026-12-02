@@ -126,12 +126,12 @@ module.exports = function selfTest(win) {
           document.querySelector('.nav-item[data-page="' + id + '"]').click();
           pages.push(document.getElementById("main").textContent.length);
         });
-        return { inline: true, round: p && p.round, docs: p && p.documents.length, blocks: document.querySelectorAll("#rr-paper [data-block-id]").length,
+        return { inline: true, want: window.SPT_REVIEW_DEMO_PACK.round, round: p && p.round, docs: p && p.documents.length, blocks: document.querySelectorAll("#rr-paper [data-block-id]").length,
                  expected: p && p.documents[0].blocks.length, images: document.querySelectorAll("#rr-paper img").length, pages: pages,
                  checks: ReviewTool.activeChecks().length };
       })()`);
       ok(demo.inline, "the demo pack is carried inside the package");
-      ok(demo.round === 2 && demo.docs >= 1 && demo.blocks === demo.expected && demo.blocks > 50, "it opens and draws every block (" + demo.blocks + ")", JSON.stringify(demo));
+      ok(demo.round >= 1 && demo.round === demo.want && demo.docs >= 1 && demo.blocks === demo.expected && demo.blocks > 50, "it opens and draws every block (" + demo.blocks + ")", JSON.stringify(demo));
       ok(demo.images > 0, "with its charts");
       ok(demo.pages && demo.pages.every((n) => n > 200), "every page renders", JSON.stringify(demo.pages));
       ok(demo.checks > 0, "and the automatic checks run on it");
@@ -147,7 +147,7 @@ module.exports = function selfTest(win) {
       await run(`(function () { window.__saveResult = null; window.showSaveFilePicker = undefined; ReviewTool.saveReview(null, function (r) { window.__saveResult = r; }); return 0; })()`);
       for (let i = 0; i < 100 && !(downloads.length && downloads[0].state !== "pending"); i++) await sleep(100);
       const dl = downloads[0];
-      ok(dl && dl.state === "completed" && /-review-round-2-self-test\.json$/.test(dl.name), "a save with no dialog downloads the review file to disk", dl && JSON.stringify({ n: dl.name, s: dl.state }));
+      ok(dl && dl.state === "completed" && new RegExp("-review-round-" + demo.round + "-self-test\\.json$").test(dl.name), "a save with no dialog downloads the review file to disk", dl && JSON.stringify({ n: dl.name, s: dl.state }));
       let file = null;
       try { file = JSON.parse(dl.text); } catch (e) {}
       ok(file && file.schema === "spt-review/1.0" && file.comments.length === 1 && file.comments[0].text === "Self-test comment.", "and it is a review file holding the comment");

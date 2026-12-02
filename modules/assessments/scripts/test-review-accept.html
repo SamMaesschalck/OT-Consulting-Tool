@@ -316,7 +316,17 @@ H.test(function (ok, done) {
     ok(/"What is reported" is only in the Word report/.test(document.getElementById("toast").textContent), "and says so, naming the section", document.getElementById("toast").textContent);
     // An item, on its capture page.
     RV.goTo(thread({ documentIndex: 0, kind: "item", targetName: it.targetName, itemId: it.itemId, field: "evidence", quote: it.evidence }, null));
-    return new Promise(function (r) { setTimeout(r, 120); }).then(function () {
+    // Wait for the flash itself, not for a fixed time: the app reveals the row
+    // on the next frame or a short timer, whichever comes first. If it never
+    // comes, the check below fails.
+    return new Promise(function (r) {
+      var tries = 0;
+      (function wait() {
+        var el = main.querySelector('[data-req-id="' + it.itemId + '"]');
+        if ((el && el.classList.contains("jump-flash")) || ++tries > 200) return r();
+        setTimeout(wait, 25);
+      })();
+    }).then(function () {
       var row = main.querySelector('[data-req-id="' + it.itemId + '"]');
       ok(!!row && row.classList.contains("jump-flash"), "Go to from an item comment opens its capture page and flashes it", it.itemId);
       // A roadmap field: the plan dialogue.
@@ -467,9 +477,13 @@ H.test(function (ok, done) {
     ok(!!card && !!card.querySelector('[data-word-only="where-to-focus-first"]') && !!card.querySelector('[data-word-only="document-control-and-confidentiality"]'), "naming both", card && card.textContent);
     ok(!!card && /Renamed by reviewer/.test(card.textContent) && /1 paragraph reworded/.test(card.textContent) && /Where to focus first/.test(card.textContent), "with the Word heading and what changed", card && card.textContent);
     var rw = main.querySelector('[data-check-anchor="reworded"]');
-    ok(!!card && !!rw && main.querySelector('[data-check-anchor="review"]').nextSibling === rw && rw.nextSibling === card, "under the Review card, after the list of reworded paragraphs");
+    // In that order on the page, whatever else may come to sit between them.
+    var rvCard = main.querySelector('[data-check-anchor="review"]');
+    function before(a, b) { return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); }
+    ok(!!card && !!rw && !!rvCard && before(rvCard, rw) && before(rw, card), "under the Review card, after the list of reworded paragraphs");
     ok(!card || !/[–—]/.test(card.textContent), "with no em or en dashes");
-    var sel = main.querySelector(".review-card .rv-filters select");
+    // The status filter, by its label rather than as the first in the row.
+    var sel = Array.prototype.filter.call(main.querySelectorAll(".review-card .rv-filters .rv-filter"), function (l) { return l.textContent.trim().indexOf("Show") === 0; })[0].querySelector("select");
     sel.value = ""; sel.dispatchEvent(new Event("change", { bubbles: true }));
     ok(!!main.querySelector('[data-comment-id="' + wo.t2.comment.id + '"] .rv-undo'), "an accepted comment offers Undo the accepted wording");
     return new Promise(function (r) { RV.undoAccept(wo.t2, r); });

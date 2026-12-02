@@ -36,6 +36,20 @@
   bounce.port1.onmessage = function () { if (alive) bounce.port2.postMessage(0); };
   bounce.port2.postMessage(0);
   function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // Waits for a state, not for a length of time: an export is real work, and
+  // how long it takes depends on what else the machine is doing. Bounded by
+  // tries; it resolves either way, and the check that follows fails if the
+  // state never came.
+  function until(test, tries) {
+    var left = tries || 600;
+    return new Promise(function (r) {
+      (function go() {
+        var v; try { v = test(); } catch (e) { v = false; }
+        if (v || --left <= 0) return r(!!v);
+        setTimeout(go, 50);
+      })();
+    });
+  }
   function bytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   var PNG = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR42mNkYPhfz0AEYBxVSF+FAP5FDvcfRYWgAAAAAElFTkSuQmCC";
 
@@ -158,11 +172,11 @@
 
       // ---- 3. issue, draft and final ----------------------------------------
       T.go("issue");
-      return pause(1500);
+      return until(function () { return $("dp-todo-none") || $("dp-todo-list") || $("dp-todo-error"); });
     }).then(function () {
       ok(!!$("dp-todo-none") && /blank in document control/.test(($("dp-worth") || {}).textContent || ""), "the Issue check finds nothing outstanding, and mentions the blank document control names");
       $("dp-export").click();
-      return pause(3000);
+      return until(function () { return downloads.length === 1; });
     }).then(function () {
       ok(downloads.length === 1 && downloads[0].name === "Northfield-Water-Network-segmentation-proposal-0.1-draft.docx", "Export Word downloads a draft, named from the client, title and revision", downloads.map(function (x) { return x.name; }).join(","));
       var r = $("dp-status-final"); r.checked = true; r.dispatchEvent(new w.Event("change", { bubbles: true }));
@@ -170,7 +184,7 @@
     }).then(function () {
       ok(!$("dp-export").disabled, "Final is allowed with nothing outstanding");
       $("dp-export").click();
-      return pause(3000);
+      return until(function () { return downloads.length === 2; });
     }).then(function () {
       ok(downloads.length === 2 && downloads[1].name === "Northfield-Water-Network-segmentation-proposal-0.1.docx", "and downloads under the plain name", downloads.map(function (x) { return x.name; }).join(","));
       return downloads.length === 2 ? unzip(downloads[0].blob).then(function (draft) {
@@ -244,7 +258,7 @@
         T.go("report");
         var draft = Array.prototype.filter.call(d.querySelectorAll("#main button"), function (b) { return b.textContent === "Export a draft to check in Word"; })[0];
         if (draft) draft.click();
-        return pause(4000);
+        return until(function () { return downloads.length === 1; });
       });
     }).then(function () {
       ok(downloads.length === 1 && /-draft\.docx$/.test(downloads[0].name), "Export a draft to check in Word downloads one", downloads.map(function (x) { return x.name; }).join(","));

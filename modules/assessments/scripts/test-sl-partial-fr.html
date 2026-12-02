@@ -184,10 +184,17 @@ H.test(function (ok, done) {
     })[0];
   }
   var br = cardByTitle("FR breakdown");
+  // The cell of a row under a named column heading, so a column added to the
+  // table does not move what is read.
+  function cellUnder(card, row, heading) {
+    var heads = Array.prototype.map.call(card.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+    var i = heads.indexOf(heading), cell = i >= 0 ? row.children[i] : null;
+    return cell ? cell.textContent : "(no '" + heading + "' column)";
+  }
   var fr1Row = br && Array.prototype.filter.call(br.querySelectorAll("tbody tr"), function (tr) { return tr.querySelector("td").textContent === "FR1"; })[0];
-  ok(fr1Row && fr1Row.lastElementChild.textContent === "Not yet", "screen: FR breakdown reads Not yet for FR1", fr1Row && fr1Row.lastElementChild.textContent);
+  ok(fr1Row && cellUnder(br, fr1Row, "Target met") === "Not yet", "screen: FR breakdown reads Not yet for FR1", fr1Row && cellUnder(br, fr1Row, "Target met"));
   var fr3Row = br && Array.prototype.filter.call(br.querySelectorAll("tbody tr"), function (tr) { return tr.querySelector("td").textContent === "FR3"; })[0];
-  ok(fr3Row && fr3Row.lastElementChild.textContent === "No", "screen: and No for the short FR3");
+  ok(fr3Row && cellUnder(br, fr3Row, "Target met") === "No", "screen: and No for the short FR3");
   var rm = cardByTitle("Remediation roadmap");
   var rmRows = rm ? Array.prototype.slice.call(rm.querySelectorAll("tbody tr")) : [];
   ok(rmRows.length === 2 && rmRows[1].textContent.indexOf(R1.code) >= 0 && /To assess/.test(rmRows[1].textContent),

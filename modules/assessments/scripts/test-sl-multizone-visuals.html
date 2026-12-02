@@ -77,8 +77,11 @@ H.test(function (ok, done) {
     return docXml(blob);
   }).then(function (xml) {
     var s = sections(xml), list = s.list;
-    var sec2 = list.filter(function (x) { return /^2\s*Results across the system/.test(x.title); })[0];
-    ok(!!sec2, "section 2 'Results across the system' follows the executive summary");
+    // Found by its title, and placed by what comes before it, not by its number.
+    var sec2 = list.filter(function (x) { return /^\d*\.?\s*Results across the system$/.test(x.title); })[0];
+    var before2 = sec2 ? list[list.indexOf(sec2) - 1] : null;
+    ok(!!sec2 && !!before2 && /Executive summary$/.test(before2.title), "'Results across the system' follows the executive summary",
+       list.map(function (x) { return x.title; }).slice(0, 5).join(" | "));
     if (!sec2) return;
     var first = sec2.els[0];
     ok(first && first.localName === "tbl" && /meeting target/.test(textOf(first)) && /Floor findings/.test(textOf(first)),

@@ -45,8 +45,19 @@
 <script>
 (function () {
   var lines = [], fail = 0;
-  function ok(c, n, d) { lines.push((c ? "PASS " : "FAIL ") + n + (!c && d !== undefined ? " - " + d : "")); if (!c) fail++; }
+  // Written out as it goes, so a run cut short shows the last line reached
+  // and no summary after it.
+  function ok(c, n, d) {
+    lines.push((c ? "PASS " : "FAIL ") + n + (!c && d !== undefined ? " - " + d : "")); if (!c) fail++;
+    document.getElementById("out").textContent = lines.join("\n") + "\n\nincomplete";
+  }
+  // The export at the end packs and reads a Blob, which is real work no timer
+  // stands for, and the virtual clock runs out the moment nothing is queued:
+  // a timer kept waiting holds the page open until the tests finish (as
+  // test-doc-fix-storage.html does).
+  var beat = setInterval(function () {}, 20);
   function finish() {
+    clearInterval(beat);
     lines.push("", fail === 0 ? "ALL TESTS PASSED" : fail + " FAILED");
     document.getElementById("out").textContent = lines.join("\n");
   }
@@ -243,7 +254,7 @@
     var picMade = made, picTouched = changedBlocks();
     ok(blk(pid) && blk(pid).type === "picture" && picMade <= CEILING && el("b40") === far && paper.querySelector("img") === img && picTouched.every(function (id) { return [pid, HERE, "(paper)", "b1260"].indexOf(id) !== -1; }),
       "inserting a picture draws one block (" + picMade + " elements made)", picTouched.join());
-    act("making the picture narrower", function () { var w = $("toolbar").querySelector(".tb-num"); w.value = "5"; w.dispatchEvent(new Event("change", { bubbles: true })); }, [pid, "(paper)"]);
+    act("making the picture narrower", function () { var w = $("toolbar").querySelector('input[aria-label="Width in centimetres"]'); w.value = "5"; w.dispatchEvent(new Event("change", { bubbles: true })); }, [pid, "(paper)"]);
     act("undoing that and the insert", function () { T.press("Ctrl+Z"); T.press("Ctrl+Z"); }, [pid, HERE, "b1260", "(paper)"]);
     ok(!blk(pid) && paper.querySelectorAll("img").length === 150, "and it is gone again");
     // everything at once

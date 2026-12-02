@@ -108,15 +108,20 @@ module.exports = function selfTest(win) {
         bundled: Suite.Shell.bundled && Suite.Bundle.payloads.join(","),
         notes: (document.querySelector(".notes-card h2") || {}).textContent || "",
         recent: !!document.querySelector(".recent-card"),
-        help: document.querySelectorAll(".help-tool").length
+        help: document.querySelectorAll(".help-tool").length,
+        // The tools and what the file carries, from the suite's own list.
+        names: Suite.Data.modules.map(function (m) { return m.name; }),
+        withTour: Suite.Data.modules.filter(function (m) { return !!m.tour; }).length,
+        payloads: (function () { var out = []; Suite.Data.modules.forEach(function (m) { [m.payload, m.tour && m.tour.payload].forEach(function (p) { if (p && out.indexOf(p) === -1) out.push(p); }); }); return out.join(","); })()
       })`);
+      const nTools = home.names.length;
       ok(home.title === MODULE.product && home.product === MODULE.product, "the window carries the suite's title (" + home.title + ")", home.title);
       ok(home.version === app.getVersion() && home.badge === home.label, "the exe and the suite agree on the version, and the home page shows it (" + home.label + ")",
          "exe " + app.getVersion() + ", suite " + home.version + ", badge " + home.badge);
       ok(home.logo > 0, "the header logo shows");
-      ok(home.cards.join(" | ") === "OT Cyber Assessment Tool | OT Cyber Risk Assessment Tool | OT Cyber Report Review Tool | OT Cyber Document Tool" && home.tours === 4, "the home page has a card for each tool, with its tour", home.cards.join(" | "));
-      ok(home.bundled === "assessments,assessments-tour,risk-assessment,report-review,documents", "the suite carries every tool and the assessment tour", String(home.bundled));
-      ok(/^What's new in v/.test(home.notes) && home.recent && home.help === 4, "it shows What's new, Recent files and when to use each tool", home.notes);
+      ok(nTools >= 2 && home.cards.join(" | ") === home.names.join(" | ") && home.tours === home.withTour, "the home page has a card for each tool, with its tour", home.cards.join(" | "));
+      ok(!!home.payloads && home.bundled === home.payloads, "the suite carries every tool and the assessment tour", String(home.bundled));
+      ok(/^What's new in v/.test(home.notes) && home.recent && home.help === nTools, "it shows What's new, Recent files and when to use each tool", home.notes);
       const licence = await run(`(function () {
         document.getElementById("btn-licence").click();
         var t = (document.querySelector(".licence-modal .licence-text") || {}).textContent || "";
@@ -162,10 +167,10 @@ module.exports = function selfTest(win) {
           pickers: w.RiskTool.supportsFilePickers(),
           storage: (function () { try { w.localStorage.setItem("otcat:selftest", "1"); var v = w.localStorage.getItem("otcat:selftest"); w.localStorage.removeItem("otcat:selftest"); return v === "1"; } catch (e) { return false; } })(),
           bar: (document.querySelector("#suite-bar [aria-current='page']") || { getAttribute: function () { return ""; } }).getAttribute("aria-label") || "", tabs: document.querySelectorAll("#suite-bar .bar-tab").length };`));
-      ok(risk.title === "OT Cyber Risk Assessment Tool" && risk.version === app.getVersion() && risk.badge === risk.label + ", 62443-3-2-aligned",
+      ok(risk.title === "OT Cyber Risk Assessment Tool" && risk.version === app.getVersion() && risk.badge.indexOf(risk.label) === 0,
          "with its own title and the exe's version (" + risk.title + " " + risk.label + ")", JSON.stringify(risk));
       ok(risk.srcdoc && risk.pickers && risk.storage, "the frame is the suite's own origin: the file dialogs and storage work in it", JSON.stringify(risk));
-      ok(/OT Cyber Risk Assessment Tool/.test(risk.bar) && risk.tabs === 4, "the rail marks the tool on show, with a button for every tool", risk.bar);
+      ok(/OT Cyber Risk Assessment Tool/.test(risk.bar) && risk.tabs === nTools, "the rail marks the tool on show, with a button for every tool", risk.bar);
 
       await run(`Suite.Shell.open("assessments"); 0`);
       const asUp = await until(IN("assessments", "return !!(w.App && w.App.UI && w.App.Engine && w.App.Engine.state.instruments && Suite.Shell.frames['assessments'].ready);"), 60000);

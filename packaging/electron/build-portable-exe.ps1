@@ -43,7 +43,17 @@ param(
   # 7-Zip compression of the portable exe: "store" (none), "normal", "maximum".
   [string]$Compression = "normal",
   # Time N launches, from double-click to the tool being up.
-  [int]$TimeStartup = 0
+  [int]$TimeStartup = 0,
+  # For building several modules at once (tools\release.ps1):
+  # -OwnStage gives this module a staging project of its own (builder-<module>,
+  #   its node_modules copied from the shared one), so builds do not share files.
+  # -UsePage wraps the single HTML already in ..\single-html as it is (the one
+  #   the release has just checked) instead of rebuilding it; a rebuild would
+  #   also rewrite files another build is reading.
+  # -SelfTestOnly runs the self-test of the exe already built, and builds nothing.
+  [switch]$OwnStage,
+  [switch]$UsePage,
+  [switch]$SelfTestOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -51,7 +61,8 @@ $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path (Split-Path -Parent $here) "module-info.ps1") -Module $Module   # $ModuleInfo, $ModuleDir, $AppProduct, $AppVersion, $AppVersionLabel, $AppPageName, $ElectronRoot, $ElectronOut
 $root    = $ElectronRoot
 $node    = Join-Path $root "tools\node-$NodeVersion-win-x64"
-$stage   = Join-Path $root "builder"
+$shared  = Join-Path $root "builder"
+$stage   = if ($OwnStage) { Join-Path $root "builder-$Module" } else { $shared }
 $dist    = Join-Path $ElectronOut "dist"
 $edist   = Join-Path $root "electron-dist-$ElectronVersion"
 $product = $AppProduct
@@ -64,8 +75,15 @@ Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 
 # 1. The single HTML page and the verified Electron runtime (the folder build
 #    does both, and its download is checksum-checked).
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here "build-electron.ps1") -Module $Module -ElectronVersion $ElectronVersion
-if ($LASTEXITCODE -ne 0) { throw "build-electron.ps1 failed" }
+$pageFile = Join-Path (Split-Path -Parent $here) "single-html\$AppPageName"
+if ($SelfTestOnly) {
+  # Nothing to build.
+} elseif ($UsePage -and (Test-Path $pageFile) -and (Test-Path (Join-Path $edist "electron.exe"))) {
+  Write-Output "Wrapping the single HTML as built: $pageFile"
+} else {
+  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here "build-electron.ps1") -Module $Module -ElectronVersion $ElectronVersion
+  if ($LASTEXITCODE -ne 0) { throw "build-electron.ps1 failed" }
+}
 if (-not (Test-Path (Join-Path $edist "electron.exe"))) {
   Expand-Archive (Join-Path $root "cache\electron-v$ElectronVersion-win32-x64.zip") -DestinationPath $edist
 }
@@ -73,8 +91,16 @@ if (-not (Test-Path (Join-Path $edist "electron.exe"))) {
 # 2. A staging project: the app files plus electron-builder's settings. The
 #    staging folder (and its node_modules) is shared by every module; only
 #    the output is per module.
+if (-not $SelfTestOnly) {
 if (Test-Path $stage) { Get-ChildItem $stage -Exclude "node_modules", "package-lock.json" | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
+# A stage of its own starts from the shared one's node_modules (the pinned
+# electron-builder), where there is one, so it is not downloaded again.
+if ($OwnStage -and -not (Test-Path (Join-Path $stage "node_modules\.bin\electron-builder.cmd")) -and (Test-Path (Join-Path $shared "node_modules\.bin\electron-builder.cmd"))) {
+  & robocopy (Join-Path $shared "node_modules") (Join-Path $stage "node_modules") /E /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw "Copying node_modules to $stage failed" }
+  if (Test-Path (Join-Path $shared "package-lock.json")) { Copy-Item (Join-Path $shared "package-lock.json") $stage }
+}
 Copy-Item (Join-Path $here "app\main.js"), (Join-Path $here "app\$selfTestJs"), (Join-Path $here "app\splash.html") $stage
 Copy-Item $ModuleManifest (Join-Path $stage "module.json")   # which module this is, for main.js (the suite's is platform\suite.json)
 Copy-Item (Join-Path $here "build\icon-256.png") (Join-Path $stage "splash-logo.png")
@@ -98,9 +124,17 @@ $asmInfo = Join-Path $stage "build\OtcatSplashInfo.cs"
 [assembly: System.Reflection.AssemblyVersion("$AppVersion.0")]
 [assembly: System.Reflection.AssemblyFileVersion("$AppVersion.0")]
 "@)
-& $csc /nologo /target:winexe /optimize+ /out:"$(Join-Path $stage 'build\OtcatSplash.exe')" /win32icon:"$(Join-Path $here 'build\icon.ico')" `
+# Checked by looking for the file, not only by the exit code: in a trial with
+# five builds side by side one compile reported success and left no file.
+$splashExe = Join-Path $stage 'build\OtcatSplash.exe'
+for ($try = 1; $try -le 3; $try++) {
+  if (Test-Path $splashExe) { Remove-Item $splashExe -Force }
+  & $csc /nologo /target:winexe /optimize+ /out:"$(Join-Path $stage 'build\OtcatSplash.exe')" /win32icon:"$(Join-Path $here 'build\icon.ico')" `
   /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $here "launcher-splash\OtcatSplash.cs") $asmInfo
-if ($LASTEXITCODE -ne 0) { throw "Compiling the loading window failed" }
+  if ($LASTEXITCODE -eq 0 -and (Test-Path $splashExe)) { break }
+  if ($try -eq 3) { throw "Compiling the loading window failed (exit $LASTEXITCODE)" }
+  Start-Sleep -Seconds 2
+}
 Copy-Item (Join-Path (Split-Path -Parent $here) "single-html\$AppPageName") (Join-Path $stage "index.html")
 
 # The package name and appId are the module's own: Electron keeps each app's
@@ -217,12 +251,14 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
 } finally { Pop-Location }
 
+}   # not -SelfTestOnly
+
 $exe = Get-ChildItem $dist -Filter "*.exe" | Select-Object -First 1
 if (-not $exe) { throw "No exe produced in $dist" }
-Write-Output ("Built: {0} ({1} MB)" -f $exe.FullName, [math]::Round($exe.Length / 1MB))
+if (-not $SelfTestOnly) { Write-Output ("Built: {0} ({1} MB)" -f $exe.FullName, [math]::Round($exe.Length / 1MB)) }
 
 # 4. Optional: run the finished exe's own end-to-end check.
-if ($SelfTest) {
+if ($SelfTest -or $SelfTestOnly) {
   $result = Join-Path $ElectronOut "selftest-portable.txt"
   if (Test-Path $result) { Remove-Item $result -Force }
   $p = Start-Process -FilePath $exe.FullName -ArgumentList @("--self-test", "--out=$result") -PassThru

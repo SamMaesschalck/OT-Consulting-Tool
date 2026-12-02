@@ -79,6 +79,7 @@ H.test(function (ok, done) {
 
   activate(E, "ncsc-caf", A.TourCAF);
   var CAF_ATTR = E.state.instrument.attribution;
+  var SEEN_ATTR = [CAF_ATTR];   // every attribution this page meets, for the control at the end
   ok(typeof CAF_ATTR === "string" && /Open Government Licence/.test(CAF_ATTR), "set-up: the CAF carries an attribution");
 
   build(A, E).then(function (d) {
@@ -152,6 +153,7 @@ H.test(function (ok, done) {
   }).then(function (d) {
     var attr = E.state.instrument.attribution;
     ok(typeof attr === "string" && attr.length > 40, "set-up: NIST SP 800-82 carries an attribution");
+    SEEN_ATTR.push(attr);
     var about = d.sections.filter(function (s) { return s.title === "About this assessment"; })[0];
     ok(about && about.paras.indexOf(attr) >= 0 && count(d.paras, attr) === 1,
        "NIST SP 800-82: the attribution prints verbatim in About this assessment, once",
@@ -178,8 +180,13 @@ H.test(function (ok, done) {
   }).then(function (d) {
     var ml = d.sections.filter(function (s) { return s.title === "Method and limitations"; })[0];
     ok(!!ml, "control: the organisation-wide document builds");
-    ok(ml && ml.paras.filter(function (p) { return p.trim() !== ""; }).length === 3,
-       "control: and its Method and limitations has its three paragraphs and nothing added", ml && ml.paras.length);
+    // Nothing added means no attribution: neither one seen above nor any
+    // other licence notice. How many paragraphs the method runs to is the
+    // narrative pack's business, not this page's.
+    var body = ml ? ml.paras.filter(function (p) { return p.trim() !== ""; }) : [];
+    var added = body.filter(function (p) { return SEEN_ATTR.indexOf(p) >= 0 || /Open Government Licence|Crown copyright/i.test(p); });
+    ok(ml && body.length > 0 && added.length === 0,
+       "control: and its Method and limitations has its own paragraphs and nothing added", body.length + " paragraphs; added: " + added.join(" | "));
   }).then(done, function (e) { ok(false, "threw: " + (e && e.message)); done(); });
 });
 </script>

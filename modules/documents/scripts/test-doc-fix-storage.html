@@ -48,8 +48,11 @@
     document.getElementById("out").textContent = lines.join("\n");
   }
   window.addEventListener("error", function (e) { ok(false, "the page ran without a script error", e.message + " (line " + e.lineno + ")"); finish(); });
+  // The limit is on the virtual clock, where 20 ms steps cost almost no real
+  // time: it is set long (30,000 tries) so that real work, such as packing a
+  // file or loading a frame, is not timed out while it is still going on.
   function poll(test, ms) {
-    var end = Date.now() + (ms || 30000);
+    var end = Date.now() + (ms || 600000);
     return new Promise(function (resolve, reject) {
       (function go() {
         var v; try { v = test(); } catch (e) { v = null; }
@@ -208,7 +211,8 @@
     return guardAsks(A);
   }).then(function (asks) {
     ok(asks, "59: New or Load would ask about unsaved changes");
-    return later(1500);
+    // Waits for the write itself, not for longer than the autosave delay.
+    return poll(function () { var p = A.pointers()[X.id]; return p && p.newer === true && /Edit two/.test(mem.docs[X.id] || ""); }).then(null, function () {});
   }).then(function () {
     var p = A.pointers()[X.id];
     ok(p && p.newer === true && /Edit two/.test(mem.docs[X.id] || ""), "59: the autosave copy holds the later change and is marked newer than the file", J(p));
@@ -384,6 +388,9 @@
     }).then(function (b) {
       ok(same(b, picX), "62: opening the sibling does not write its picture over the one in the copy on offer");
       type(A, "Typed in Beta while the banner is up.");
+      // What is waiting is written now, so the check below does not depend
+      // on the wait being longer than the autosave delay.
+      A.S.autosave.flush();
       return later(1500);
     }).then(function () {
       ok(/An hour of unsaved work on Alpha/.test(mem.docs[Alpha.id]) && !/Typed in Beta/.test(mem.docs[Alpha.id]), "62: nor is the copy on offer written over by the sibling's changes");

@@ -342,8 +342,8 @@ H.test(function (ok) {
   A.UI.go("ra-wizard");
   var wm = document.getElementById("main");
   ok(!!wm.querySelector(".wizard"), "the guided wizard renders");
-  ok(/Item\s+1\s+of\s+13/.test(wm.textContent),
-     "counter reads 'Item 1 of 13' - the technical layer is off, so it is out of the run",
+  ok(/Item\s+\d+\s+of\s+13(?!\d)/.test(wm.textContent),
+     "counter reads 'of 13' - the technical layer is off, so it is out of the run",
      (wm.querySelector(".wizard-topmeta") || {}).textContent);
   var wPrompt = wm.querySelector(".wizard-answer .ra-prompt");
   var wBands = wm.querySelector(".wizard-answer .ra-band-row");
@@ -363,7 +363,7 @@ H.test(function (ok) {
   E.updateRiskAppetiteSetup({ includeTech: true });
   A.UI.go("ra-wizard");
   wm = document.getElementById("main");
-  ok(/Item\s+1\s+of\s+18/.test(wm.textContent),
+  ok(/Item\s+\d+\s+of\s+18(?!\d)/.test(wm.textContent),
      "switching the technical layer on brings its items into the wizard too",
      (wm.querySelector(".wizard-topmeta") || {}).textContent);
   ok(wm.querySelectorAll(".wizard-stepper .wizard-step").length === 3,

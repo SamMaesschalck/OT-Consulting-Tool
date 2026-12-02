@@ -324,7 +324,13 @@ window.docx = (function () {
     ok(!!modal, "clicking one opens the plan editor");
     ok(modal.textContent.indexOf("Recommendation") !== -1,
        "titled as a recommendation, not a remediation", modal.textContent.slice(0, 60));
-    var mAction = modal.querySelectorAll("textarea")[1];
+    // By its label, not its place among the dialogue's textareas.
+    function planAction(dlg) {
+      return [].slice.call(dlg.querySelectorAll(".field")).filter(function (x) {
+        var l = x.querySelector("label"); return l && l.textContent.trim() === "Recommended action";
+      })[0].querySelector("textarea");
+    }
+    var mAction = planAction(modal);
     ok(/quarterly review/.test(mAction.value), "holding the advice already recorded", mAction.value);
     mAction.value = "Keep the quarterly review going, and widen it to the DMZ.";
     [].slice.call(modal.querySelectorAll("button")).filter(function (b) { return b.textContent === "Save"; })[0].click();
@@ -342,7 +348,7 @@ window.docx = (function () {
     var xModal = document.querySelector(".modal");
     ok(!!xModal, "clicking one opens the plan editor");
     ok(/shared layer/.test(xModal.textContent), "which says the plan is written once, shared");
-    var xAction = xModal.querySelectorAll("textarea")[1];
+    var xAction = planAction(xModal);
     xAction.value = "Deploy the site-wide log collector in the Q3 window.";
     [].slice.call(xModal.querySelectorAll("button")).filter(function (b) { return b.textContent === "Save"; })[0].click();
     var sharedResp = E.findResponse(E.SHARED_TARGET_ID,

@@ -378,7 +378,8 @@
     var full = { title: "Worth", qaReviewBy: "A", authorisedBy: "B", issuedTo: "C", issuedDate: "2026-11-11" };
     var d = open(docOf({ info: full, blocks: [para("b1", "x")] }));
     var w = P.worth(d);
-    ok(w.length === 1 && w[0].code === "blank-author" && w[0].text === "Author is blank on the cover.", "a report with no author: Worth a look says the cover's author is blank", JSON.stringify(w.map(function (x) { return x.code + ":" + x.text; })));
+    var blank = w.filter(function (x) { return /^blank-/.test(x.code); });
+    ok(blank.length === 1 && blank[0].code === "blank-author" && blank[0].text === "Author is blank on the cover.", "a report with no author: Worth a look says the cover's author is blank", JSON.stringify(w.map(function (x) { return x.code + ":" + x.text; })));
     d.info.author = "   ";
     ok(P.worth(d).some(function (x) { return x.code === "blank-author"; }), "spaces alone are blank");
     draw(P.issue);

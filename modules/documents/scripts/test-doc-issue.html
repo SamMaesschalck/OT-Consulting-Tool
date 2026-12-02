@@ -67,8 +67,11 @@
   var A = window.App, M = A.DocModel, H = A.HouseDocx, R = A.DocRender, P = A.DocPages, X = A.DocExport;
   var main = document.getElementById("main");
   function $(id) { return document.getElementById(id); }
+  // The limit is on the virtual clock, where 20 ms steps cost almost no real
+  // time: it is set long (30,000 tries) so that real work, such as packing a
+  // file or loading a frame, is not timed out while it is still going on.
   function poll(test, ms) {
-    var end = Date.now() + (ms || 30000);
+    var end = Date.now() + (ms || 600000);
     return new Promise(function (resolve, reject) {
       (function go() {
         var v; try { v = test(); } catch (e) { v = null; }
@@ -361,7 +364,11 @@
       importReport: { source: { name: "w.docx" }, carried: {}, toCheck: [], notCarried: [], changed: [{ code: "list-numbering", count: 1, blockIds: ["b13"] }] }
     }));
     var codes = P.worth(w).map(function (x) { return x.code; });
-    ok(codes.join(",") === "blank-author,blank-qaReviewBy,blank-authorisedBy,blank-issuedTo,blank-issuedDate,no-alt,wide-table,fitted,list-numbering", "Worth a look: blank control fields, pictures without alternative text, a wide table, drawings to be made smaller, changed list numbering", codes.join(","));
+    // The lines this document should raise, in this order; a rule added later
+    // may put a line of its own among them without failing this.
+    var wanted = "blank-author,blank-qaReviewBy,blank-authorisedBy,blank-issuedTo,blank-issuedDate,no-alt,wide-table,fitted,list-numbering".split(","), at = -1;
+    var inOrder = wanted.every(function (c) { var i = codes.indexOf(c, at + 1); if (i === -1) return false; at = i; return true; });
+    ok(inOrder, "Worth a look: blank control fields, pictures without alternative text, a wide table, drawings to be made smaller, changed list numbering", codes.join(","));
     draw(P.issue);
     var li = function (code) { return $("dp-worth").querySelector('li[data-code="' + code + '"]'); };
     ok(/^1 picture has no alternative text/.test(li("no-alt").textContent), "one picture has no alternative text; the described one is not counted", li("no-alt").textContent);
@@ -377,8 +384,21 @@
     click(li("list-numbering").querySelector(".btn"));
     ok(JSON.stringify(calls.go) === '[["edit",{"blockId":"b13"}]]', "changed numbering goes to the item", JSON.stringify(calls.go));
     return poll(function () { return $("dp-todo-none") || $("dp-todo-list") || $("dp-todo-error"); }).then(function () {
+      // The document above has things still to complete of its own (its stand-in
+      // drawings have no bytes), which block a Final whatever Worth a look
+      // says. So this is asked of a document with Worth a look lines and
+      // nothing to complete.
+      var plain = open(docOf({ info: { title: "Worth, with nothing to complete" }, blocks: [
+        para("b1", "x"),
+        { id: "b3", type: "table", header: 0, cols: [1, 1, 1, 1, 1, 1, 1], rows: [{ cells: [1, 2, 3, 4, 5, 6, 7].map(function (n) { return { blocks: [para("c" + n, "x")] }; }) }] }
+      ] }));
+      var raised = P.worth(plain).map(function (x) { return x.code; });
+      draw(P.issue);
+      return poll(function () { return $("dp-todo-none") || $("dp-todo-list") || $("dp-todo-error"); }).then(function () { return raised; });
+    }).then(function (raised) {
       choose("dp-status-final");
-      ok(!!$("dp-todo-none") ? !$("dp-export").disabled : true, "Worth a look never blocks a Final");
+      ok(raised.length > 0 && !!$("dp-worth") && !!$("dp-todo-none") && !$("dp-export").disabled, "Worth a look never blocks a Final",
+        raised.join(",") + " / " + ($("dp-todo-none") ? "nothing to complete" : $("dp-todo-list") ? "things to complete: " + $("dp-todo-list").textContent : "the check failed: " + (($("dp-todo-error") || {}).textContent || "")) + " / " + (($("dp-final-why") || {}).textContent || ""));
 
       w.kind = "short";
       ok(P.worth(w).every(function (x) { return !/^blank-/.test(x.code); }), "a short document prints no document control, so its blank fields are not raised");

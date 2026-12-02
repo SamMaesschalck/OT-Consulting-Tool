@@ -125,6 +125,9 @@
     ok(pcs.backgroundColor === "rgb(255, 255, 255)" && pcs.fontSize === "14.67px", "white, in the house body size");
     var h1 = block(tops[1].id).querySelector("h1"), hcs = W.getComputedStyle(h1);
     ok(hcs.color === "rgb(23, 50, 103)" && hcs.fontWeight === "400" && hcs.fontSize === "21.33px", "headings in the house style", hcs.color + " " + hcs.fontWeight + " " + hcs.fontSize);
+    // The colours as drawn in the light theme, kept to compare with below:
+    // the later checks are that they do not change, whatever they are.
+    var houseH1 = hcs.color, paperInk = pcs.color, kicker = W.getComputedStyle(q(".rr-cv-type")).color;
     ok(/Page breaks in Word may differ/.test(q("#rr-pages-note").textContent), "and the page says Word may break pages differently");
     var picB = body.filter(function (b) { return b.type === "image" && Number(b.width) > 0; })[0], pic = picB && block(picB.id).querySelector("img");
     ok(pic && pic.style.width === Math.round(picB.width) + "px" && pic.getBoundingClientRect().width <= pr.width - 190, "a picture is shown at its size in the Word file, within the page", picB && (picB.width + " " + pic.style.width));
@@ -176,9 +179,10 @@
     q("#toast .rr-toast-act").click();
     ok(!slots[0].hidden && q('[data-comment-id="' + c4t.id + '"]'), "and Undo brings it back");
     ok(R.state.review.comments.length === 5 && q('.nav-item[data-page="report"] .badge').textContent === "5", "and the sidebar counts all five");
+    var clWas = W.getComputedStyle(cl).color;
     R.jumpToBlock(0, fp.id);
     ok(D.activeElement === cl && cl.classList.contains("flash"), "Go to (as a check or an earlier comment uses it) lands on the cover's line");
-    ok(W.getComputedStyle(cl).color === "rgb(199, 216, 232)", "and the line keeps its colour on the cover while marked");
+    ok(W.getComputedStyle(cl).color === clWas && clWas !== "rgb(255, 255, 255)" && clWas !== paperInk, "and the line keeps its colour on the cover while marked", clWas + " then " + W.getComputedStyle(cl).color);
 
     // ---- the keyboard on the pages ----
     var els = all("#rr-paper .rr-block");
@@ -228,15 +232,16 @@
     if (html.getAttribute("data-theme") !== "dark") q("#btn-theme").click();
     ok(html.getAttribute("data-theme") === "dark", "the dark theme is on");
     var dcs = W.getComputedStyle(pages[2]);
-    ok(dcs.backgroundColor === "rgb(255, 255, 255)" && dcs.color === "rgb(26, 37, 51)", "the pages stay white paper, as printed", dcs.backgroundColor + " " + dcs.color);
-    ok(W.getComputedStyle(block(tops[1].id).querySelector("h1")).color === "rgb(23, 50, 103)" && W.getComputedStyle(D.body).backgroundColor !== "rgb(255, 255, 255)", "with the house heading colour, on the dark page around them");
-    ok(q("#rr-paper .rr-cover-page img.rr-cv-bg") && W.getComputedStyle(q(".rr-cv-type")).color === "rgb(127, 196, 232)", "and the cover as it prints");
+    ok(dcs.backgroundColor === "rgb(255, 255, 255)" && dcs.color === paperInk, "the pages stay white paper, as printed", dcs.backgroundColor + " " + dcs.color);
+    ok(W.getComputedStyle(block(tops[1].id).querySelector("h1")).color === houseH1 && W.getComputedStyle(D.body).backgroundColor !== "rgb(255, 255, 255)", "with the house heading colour, on the dark page around them");
+    ok(q("#rr-paper .rr-cover-page img.rr-cv-bg") && W.getComputedStyle(q(".rr-cv-type")).color === kicker, "and the cover as it prints");
     ok(pages[2] === keepPage && keepPage.isConnected, "changing the theme does not draw the report again");
     q("#btn-theme").click();
 
     // ---- a narrow window ----
     frame.style.width = "900px";
-    return wait(150);
+    // Waited for, not timed: the page fits once it has been laid out again.
+    return poll(function () { return q("#main").scrollWidth <= q("#main").clientWidth + 1 && q("#main").clientWidth < 900; }, 5000).then(null, function () {});
   }).then(function () {
     var main = q("#main");
     var page = q('#rr-paper .rr-sheet[data-part="page"]'), cover = q(".rr-cover-page");
@@ -245,7 +250,7 @@
     var c = R.state.review.comments[0];
     ok(q('[data-comment-id="' + c.id + '"]') && q('[data-comment-id="' + c.id + '"]').getBoundingClientRect().right <= main.getBoundingClientRect().right, "and a comment beside its text still shows in full");
     frame.style.width = "700px";
-    return wait(150);
+    return poll(function () { return q("#main").scrollWidth <= q("#main").clientWidth + 1 && q(".rr-cover-page").getBoundingClientRect().width < 700; }, 5000).then(null, function () {});
   }).then(function () {
     var main = q("#main"), cover = q(".rr-cover-page"), page = q('#rr-paper .rr-sheet[data-part="page"]');
     ok(main.scrollWidth <= main.clientWidth + 1 && cover.getBoundingClientRect().width < 700 && page.getBoundingClientRect().width < 700, "narrower still, the pages and the cover shrink with the window", Math.round(cover.getBoundingClientRect().width) + " " + main.scrollWidth + "/" + main.clientWidth);

@@ -78,6 +78,15 @@ H.test(function (ok, done) {
   function lostWarnings() { return I.warnings().filter(function (w) { return w.kind === "reworded-not-applied"; }); }
   var BASIS_PROMPT = /^Basis of assessment not yet recorded\./;
   var ES = "executive-summary";
+  // The generated paragraph of the executive summary that names the client:
+  // found by the name, in the build's own list of opening paragraphs, so the
+  // wording of that paragraph is free to change.
+  function genFor(doc, client) {
+    var es = sec(doc, ES), rn = E.getReportNarrative() || {};
+    return ((es && es.texts) || []).filter(function (t, i) {
+      return t.indexOf(client) !== -1 && !(es.from && es.from[i]) && N(t) !== N(rn.regulatoryExposure) && N(t) !== N(rn.topPriorities);
+    })[0];
+  }
 
   var chain = Promise.resolve();
   function step(fn) { chain = chain.then(fn); }
@@ -166,7 +175,7 @@ H.test(function (ok, done) {
     return page();
   });
   step(function (d) {
-    ok(!has(d[0], "The reviewer's opening sentence for the summary.") && texts(d[0]).some(function (t) { return /^This assessment finds that Borealis Chemicals/.test(t); }), "the paragraph it replaced has changed, so the generated text prints and the rewording does not");
+    ok(!has(d[0], "The reviewer's opening sentence for the summary.") && !!genFor(d[0], "Borealis Chemicals"), "the paragraph it replaced has changed, so the generated text prints and the rewording does not");
     ok(paras(ES).length === 1, "the replacement is still stored: it is not deleted");
     var row = rewordedRow(ES);
     ok(!!row && row.getAttribute("data-reworded-state") === "changed" && /This no longer applies because the text it replaced has changed./.test(row.textContent), "the report page says it no longer applies", row && row.textContent);
@@ -180,7 +189,7 @@ H.test(function (ok, done) {
     w[0].go();
     ok(main.querySelector('[data-check-anchor="reworded"]').classList.contains("check-flash"), "the warning's button shows the list");
     // A second one in the same state, so the count is seen.
-    var gen2 = texts(d[0]).filter(function (t) { return /^This assessment finds that Borealis Chemicals/.test(t); })[0];
+    var gen2 = genFor(d[0], "Borealis Chemicals");
     x.t2 = thread(anchorOf(paraOf(d[0], ES, gen2)), "A second opening sentence, for the renamed client.");
     return acceptIt(x.t2);
   });

@@ -260,10 +260,10 @@ window.addEventListener("DOMContentLoaded", function () {
       ok(/Plant C/.test(all),
          "it names the site that sets a requirement's result");
       ok(/Method and limitations/.test(all), "it carries method and limitations");
-      ok(/never treated as met|not a .* that passed|not assessed/i.test(all),
+      ok(/never treated as met/i.test(all),
          "and says that a site which was not assessed is not a site that passed");
       // It must not pretend to be a site report.
-      ok(/cross-|per site|each site/i.test(all),
+      ok(/Evidence, recommended actions and owners are recorded for each site and appear in that site's own report\./i.test(all),
          "it says the evidence and roadmap live in the per-site reports");
     }
 
@@ -292,7 +292,7 @@ window.addEventListener("DOMContentLoaded", function () {
          "the read me states the weakest-site rule");
       ok(/never treated as met/i.test(sheetText("Read me")),
          "and that an unassessed site is never treated as met");
-      ok(/Evidence|actions and owners/i.test(sheetText("Read me")),
+      ok(/Evidence, recommended actions and owners are recorded in each site's own workbook\./i.test(sheetText("Read me")),
          "and points to the per-site workbooks for evidence and actions");
     }
 

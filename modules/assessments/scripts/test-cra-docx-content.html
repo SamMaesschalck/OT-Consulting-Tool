@@ -105,8 +105,12 @@ window.docx = (function () {
       // The tour dataset fills the consultant narrative slots, so the demo
       // report must carry the prose and show NO red placeholders; an empty
       // engagement would show the placeholders instead (covered below).
-      check("consultant sequencing narrative is carried into the exec summary", allText.indexOf("notified-body lead times are the critical path to CE marking") !== -1);
-      check("consultant exposure narrative is carried into the exec summary", allText.indexOf("highest-volume EU product") !== -1);
+      // What the demo wrote, read back from the assessment, so rewording the
+      // demo does not need this page edited. The opening of each is enough.
+      var rnDemo = E.getReportNarrative() || {};
+      function opening(s) { return String(s || "").split("\n")[0].slice(0, 100); }
+      check("consultant sequencing narrative is carried into the exec summary", opening(rnDemo.topPriorities).length > 40 && allText.indexOf(opening(rnDemo.topPriorities)) !== -1);
+      check("consultant exposure narrative is carried into the exec summary", opening(rnDemo.regulatoryExposure).length > 40 && allText.indexOf(opening(rnDemo.regulatoryExposure)) !== -1);
       var consultantSlots = paras.filter(function (p) { return p.style === "PlaceholderText" && /Consultant:/.test(p.text); });
       check("no red to-be-completed placeholders remain in the demo report", consultantSlots.length === 0);
       check("closes with the not-a-determination statement", allText.indexOf("informs conformity but does not determine or certify it") !== -1);
@@ -129,7 +133,8 @@ window.docx = (function () {
       check("numbered Scope section present", allText.indexOf("Scope of this assessment") !== -1);
       check("Results by layer present", allText.indexOf("Results by layer") !== -1);
       check("register includes judgement + evidence columns", allText.indexOf("Judgement") !== -1 && allText.indexOf("Evidence captured") !== -1);
-      check("register carries captured evidence text", allText.indexOf("No known exploitable vulnerabilities were open at release") !== -1);
+      var evDemo = opening((E.findResponse(tid, "CRAP1a") || {}).evidence);
+      check("register carries captured evidence text", evDemo.length > 20 && allText.indexOf(evDemo) !== -1);
 
       section("Recommendations (prose roadmap)");
       check("Recommendations section present", allText.indexOf("Recommendations and gap roadmap") !== -1);

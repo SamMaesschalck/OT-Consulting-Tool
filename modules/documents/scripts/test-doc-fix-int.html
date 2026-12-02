@@ -53,8 +53,11 @@
     document.getElementById("out").textContent = lines.join("\n");
   }
   window.addEventListener("error", function (e) { ok(false, "the page ran without a script error", e.message + " (line " + e.lineno + ")"); finish(); });
+  // The limit is on the virtual clock, where 20 ms steps cost almost no real
+  // time: it is set long (30,000 tries) so that real work, such as packing a
+  // file or loading a frame, is not timed out while it is still going on.
   function poll(test, ms) {
-    var end = Date.now() + (ms || 30000);
+    var end = Date.now() + (ms || 600000);
     return new Promise(function (resolve, reject) {
       (function go() {
         var v; try { v = test(); } catch (e) { v = null; }

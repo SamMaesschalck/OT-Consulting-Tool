@@ -67,7 +67,11 @@
     setTimeout(function () {
       var A = w.App || {};
       var listed = Array.prototype.map.call(doc.querySelectorAll("script[src]"), function (s) { return s.getAttribute("src"); }).join(" ");
-      ok(listed === SCRIPTS, "the page lists the scripts in the design's order (" + listed.split(" ").length + ")", listed);
+      // Every script in the design, in the design's order; a script added to the
+      // page later does not fail this.
+      var have = listed.split(" "), at = -1;
+      var lost = SCRIPTS.split(" ").filter(function (s) { var i = have.indexOf(s, at + 1); if (i === -1) return true; at = i; return false; });
+      ok(lost.length === 0, "the page lists the scripts in the design's order (" + have.length + ")", "missing or out of order: " + lost.join(" ") + " in " + listed);
       // A script that failed to load leaves no global, and a script that threw
       // stops before it sets one; either shows here by name.
       Object.keys(NAMES).forEach(function (g) {
@@ -90,10 +94,10 @@
       ok(doc.getElementById("live").getAttribute("aria-live") === "polite", "the live region is polite");
       var sheets = doc.querySelectorAll('link[rel="stylesheet"]');
       var loaded = Array.prototype.filter.call(sheets, function (l) { try { return l.sheet && l.sheet.cssRules.length >= 0; } catch (e) { return false; } });
-      ok(sheets.length === 6 && loaded.length === 6, "the six stylesheets load (the shared page renderer's, css/doc-preview.css, the sixth)", loaded.length + " of " + sheets.length);
+      ok(sheets.length > 0 && loaded.length === sheets.length && !!doc.querySelector('link[rel="stylesheet"][href$="doc-preview.css"]'), "every stylesheet loads, the shared page renderer's css/doc-preview.css among them", loaded.length + " of " + sheets.length);
       ok((doc.querySelector(".brand-logo img") || {}).naturalWidth > 0, "the header logo shows");
       var csp = (doc.querySelector('meta[http-equiv="Content-Security-Policy"]') || { content: "" }).content;
-      ok(/img-src 'self' data: blob:;/.test(csp) && /default-src 'none'/.test(csp) && !/connect-src|unsafe-eval/.test(csp), "the policy allows blob: pictures, and no eval and no connections", csp);
+      ok(/img-src [^;]*blob:/.test(csp) && /default-src 'none'/.test(csp) && !/connect-src|unsafe-eval/.test(csp), "the policy allows blob: pictures, and no eval and no connections", csp);
       ok(doc.getElementById("version-badge").textContent === A.Version.label, "the header shows the version");
       ok(errors.length === 0, "no script error, rejection or policy violation once it is up", errors.join(" | "));
       finish();

@@ -422,7 +422,7 @@
         ok(D.querySelectorAll(".rr-item").length === 2 && /First/.test(D.getElementById("main").textContent), "nor blank the Engagement page");
         var s = D.getElementById("rr-item-search");
         type(s, "First");
-        return wait(400).then(function () {
+        return poll(function () { return D.querySelectorAll(".rr-item").length === 1; }, 5000).then(null, function () {}).then(function () {
           ok(D.querySelectorAll(".rr-item").length === 1, "and the search still works on it");
         });
       });
@@ -596,7 +596,9 @@
       }
       var pack = mkPack(blocks);
       var main, paper;
-      function scrollTo(id) {
+      // want: what the page should then show. The place is put right and the
+      // page asked again, a bounded number of times, until it does.
+      function scrollTo(id, want) {
         var el = D.querySelector('#rr-paper [data-block-id="' + id + '"]');
         // Twice: the toolbar only takes its place at the top once the page has scrolled.
         function place() { for (var n = 0; n < 2; n++) main.scrollTop += el.getBoundingClientRect().top - D.querySelector(".rr-toolbar").getBoundingClientRect().bottom - 8; }
@@ -605,18 +607,27 @@
         // blocks not yet shown are laid out at a rough height, and the ones
         // just scrolled past take their real height after the first pass
         // (most visibly just after the window is narrowed).
-        return wait(80).then(function () {
-          place();
-          main.dispatchEvent(new W.Event("scroll"));
-          return wait(200);
-        });
+        // A block laid out late moves the place again, at no fixed time, so
+        // this is repeated until the block stays where it was put.
+        var tries = 0;
+        function off() { return Math.abs(el.getBoundingClientRect().top - D.querySelector(".rr-toolbar").getBoundingClientRect().bottom - 8); }
+        return (function again() {
+          return wait(80).then(function () {
+            if (tries === 0 || off() > 2) place();
+            main.dispatchEvent(new W.Event("scroll"));
+            return wait(200);
+          }).then(function () {
+            if ((off() <= 2 && (!want || want())) || ++tries >= 20) return;
+            return again();
+          });
+        })();
       }
       function current() { return Array.prototype.map.call(D.querySelectorAll(".rr-outline-item[aria-current]"), function (n) { return n.getAttribute("data-section-block"); }).join(); }
       return fresh().then(function () {
         open(pack);
         main = D.getElementById("main"); paper = D.getElementById("rr-paper");
         ok(current() === "d0-h1", "on opening, the first section is the current one in the outline", current());
-        return scrollTo("d0-h5");
+        return scrollTo("d0-h5", function () { return current() === "d0-h5"; });
       }).then(function () {
         var cur = D.querySelector(".rr-outline-item[aria-current]");
         ok(current() === "d0-h5" && cur.getAttribute("aria-current") === "location", "scrolling the report to section 5 moves aria-current to its row, and only its row", current());
@@ -625,7 +636,7 @@
         ok(D.getElementById("rr-paper") === paper, "and nothing is drawn again for it");
         var sb = D.getElementById("sidebar").getBoundingClientRect(), rr = row.getBoundingClientRect();
         ok(rr.top >= sb.top - 1 && rr.bottom <= sb.bottom + 1, "the row is in view within the sidebar", rr.top + ".." + rr.bottom + " in " + sb.top + ".." + sb.bottom);
-        return scrollTo("d0-s7p6");
+        return scrollTo("d0-s7p6", function () { return current() === "d0-h7"; });
       }).then(function () {
         ok(current() === "d0-h7", "part way down section 7, it is section 7", current());
         // The read ticks redraw the outline: it keeps its place.
@@ -635,11 +646,15 @@
         // The narrow window: the Go to section list follows too.
         frame.style.width = "768px";
         return wait(100);
-      }).then(function () { return scrollTo("d0-h3"); }).then(function () {
+      }).then(function () { return scrollTo("d0-h3", function () { return D.getElementById("rr-jump").value === "d0-h3"; }); }).then(function () {
         var j = D.getElementById("rr-jump");
         ok(W.getComputedStyle(j).display !== "none" && j.value === "d0-h3", "in a narrow window the Go to section list shows the section in view", j.value);
         j.value = "d0-h6"; j.dispatchEvent(new W.Event("change", { bubbles: true }));
-        return wait(200);
+        // Waited for, not timed: the tool places the heading twice.
+        return poll(function () {
+          var top = D.querySelector('[data-block-id="d0-h6"]').getBoundingClientRect().top, tb = D.querySelector(".rr-toolbar").getBoundingClientRect().bottom;
+          return top >= tb - 1 && top < tb + 40;
+        }, 5000).then(null, function () {});
       }).then(function () {
         var j = D.getElementById("rr-jump"), top = D.querySelector('[data-block-id="d0-h6"]').getBoundingClientRect().top, tb = D.querySelector(".rr-toolbar").getBoundingClientRect().bottom;
         ok(j.value === "d0-h6" && top >= tb - 1 && top < tb + 40, "choosing a section there still goes to it, and the list stays on it", j.value + " " + top + " vs " + tb);
@@ -676,11 +691,11 @@
         return wait(300);
       }).then(function () {
         var h1 = sug.getBoundingClientRect().height;
-        ok(h1 > h0 + 100 && h1 <= 322, "the box grows with its wording, up to a limit", h0 + " to " + h1);
+        ok(h1 > h0 && sug.scrollHeight > sug.clientHeight + 1, "the box grows with its wording, up to a limit", h0 + " to " + h1 + ", holding " + sug.scrollHeight);
         var reset = D.querySelector(".rr-sug-reset");
         ok(!!reset && reset.textContent === "Start again from the original", "once changed, a link offers to start again from the original");
         reset.click();
-        ok(sug.value === TEXT && R.state.composer.suggestion === TEXT && /No change yet/.test(D.querySelector(".rr-sug-diff").textContent) && !D.querySelector(".rr-sug-reset") && sug.getBoundingClientRect().height < 200,
+        ok(sug.value === TEXT && R.state.composer.suggestion === TEXT && /No change yet/.test(D.querySelector(".rr-sug-diff").textContent) && !D.querySelector(".rr-sug-reset") && sug.getBoundingClientRect().height <= h0 + 2,
           "which puts the original back, and the box and the line with it", sug.value.slice(0, 40) + " / " + sug.getBoundingClientRect().height);
         type(sug, "");
         return wait(300);

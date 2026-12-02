@@ -74,10 +74,14 @@
       pages: [],
       errors: errors
     };
-    ["report", "engagement", "checklist", "checks", "previous", "summary", "about"].forEach(function (p) {
-      var item = doc.querySelector('.nav-item[data-page="' + p + '"]');
-      if (item) item.click();
-      r.pages.push({ name: p, len: flat(doc.getElementById("main").textContent).length });
+    // Every page in the sidebar, in turn, found by its page id and not from a
+    // list kept here; About last, as the licence check below reads it. Where
+    // the click took the tool is kept, so a page that does not open is seen.
+    var names = Array.prototype.map.call(doc.querySelectorAll(".nav-item[data-page]"), function (n) { return n.getAttribute("data-page"); });
+    names = names.filter(function (p, i) { return p !== "about" && names.indexOf(p) === i; }).concat(names.indexOf("about") !== -1 ? ["about"] : []);
+    names.forEach(function (p) {
+      doc.querySelector('.nav-item[data-page="' + p + '"]').click();
+      r.pages.push({ name: p, at: R.state.page, len: flat(doc.getElementById("main").textContent).length });
     });
     r.about = /Copyright and licence/.test(doc.getElementById("main").textContent) && doc.getElementById("main").textContent.indexOf(A.Version.product + " " + A.Version.label) !== -1;
     // Comment, save: the file it writes.
@@ -126,10 +130,11 @@
       ok(single.data === folder.data && single.contracts === folder.contracts && /reviewFile/.test(single.contracts), "the same App data and contracts", single.data + " / " + single.contracts);
       ok(single.globals === folder.globals && single.globals.split(",").length === 2, "the same globals (" + single.globals + ")", folder.globals);
       ok(single.reviewTool === folder.reviewTool && single.core === folder.core, "ReviewTool and ReviewCore expose the same functions");
-      ok(single.pack === folder.pack && /round 2/.test(single.pack), "the demo pack loads (" + single.pack + ")", folder.pack);
+      ok(single.pack === folder.pack && /\| round \d+ \|/.test(single.pack), "the demo pack loads (" + single.pack + ")", folder.pack);
       ok(single.checks === folder.checks, "the automatic checks find the same things (" + single.checks.split("|").length + ")", folder.checks + " vs " + single.checks);
       ok(single.images === folder.images && single.images > 0, "the report's charts draw (" + single.images + ")");
-      ok(single.pages.length === folder.pages.length && single.pages.length === 7, "the same pages (" + single.pages.length + ")", folder.pages.length + " vs " + single.pages.length);
+      function opened(x) { return x.at === x.name; }
+      ok(single.pages.length === folder.pages.length && single.pages.length >= 5 && single.pages.every(opened) && folder.pages.every(opened) && single.pages[single.pages.length - 1].name === "about", "the same pages (" + single.pages.length + ")", folder.pages.length + " vs " + single.pages.length);
       folder.pages.forEach(function (a, i) {
         var b = single.pages[i] || {};
         ok(b.name === a.name && b.len === a.len && b.len > 200, "page '" + a.name + "' renders identically (" + b.len + " chars)", a.len + " vs " + b.len);

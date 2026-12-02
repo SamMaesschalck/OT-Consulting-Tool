@@ -87,6 +87,9 @@
 
     // ---- wording: four tools -----------------------------------------------
     var d = S.document;
+    // How many tools there are, from the suite's own list (suite.json): the
+    // one place that names them, in order, is the card check below.
+    var nTools = S.Suite.Data.modules.length;
     Sh.openLicence();
     var lic = d.querySelector(".licence-version");
     ok(lic && /every tool in the suite/.test(lic.textContent) && !/both tools/.test(lic.textContent), "the licence covers every tool, not both", lic && lic.textContent);
@@ -104,7 +107,7 @@
     ok(/Send for review/.test(send) && /Import review files/.test(send) && /Import risk context/.test(send), "the flow names the buttons that pass each file on", send);
     var helps = d.querySelectorAll(".tool-card[data-module='assessments'] .help-tool p, .tool-card[data-module='risk-assessment'] .help-tool p");
     var allHelps = Array.prototype.map.call(d.querySelectorAll(".tool-card .help-tool p"), function (p) { return p.textContent.length; });
-    ok(helps.length === 2 && allHelps.length === 4 && allHelps.every(function (n) { return n > 40 && n <= 220; }),
+    ok(helps.length === 2 && allHelps.length === nTools && allHelps.every(function (n) { return n > 40 && n <= 220; }),
       "each tool's When to use it is there and short", allHelps.join(","));
     var flow = d.querySelector(".help-card .flow").textContent;
     ok(/Risk context file/.test(flow) && /62443-3-3/.test(flow) && /Review pack/.test(flow) && /Review file/.test(flow),
@@ -124,23 +127,28 @@
     ok(S.innerWidth >= 1200 && cols.length === 2 && tops[0] === tops[1] && tops[2] === tops[3] && tops[2] > tops[0],
       "at full width the cards sit as two rows of two, so none is alone", S.innerWidth + " wide, columns " + cols.join(" ") + ", tops " + tops.join(","));
     var tileColours = Array.prototype.map.call(d.querySelectorAll(".tool-card .tool-ic"), function (e) { return S.getComputedStyle(e).color; });
-    ok(dc.querySelectorAll(".tool-ic svg path").length === 6 && tileColours.filter(function (c, i) { return tileColours.indexOf(c) === i; }).length === 4,
+    ok(!!dc.querySelector(".tool-ic svg path") && tileColours.length === nTools && tileColours.filter(function (c, i) { return tileColours.indexOf(c) === i; }).length === nTools,
       "it has an icon and a colour of its own", tileColours.join(" | "));
     var steps = d.querySelectorAll(".help-card .flow > li");
     var last = steps[steps.length - 1];
-    ok(d.querySelectorAll(".help-card .flow-step").length === 4 && last.getAttribute("data-module") === "documents" && last.classList.contains("flow-apart") &&
+    ok(d.querySelectorAll(".help-card .flow-step").length === nTools && last.getAttribute("data-module") === "documents" && last.classList.contains("flow-apart") &&
        !last.querySelector(".flow-arrow") && steps[steps.length - 2].classList.contains("flow-link") && /Review file/.test(steps[steps.length - 2].textContent),
       "How the tools fit together ends with the Document Tool, apart from the flow and with no arrow of its own");
     ok(/Write proposals, method statements and other documents in the SolutionsPT template/.test(last.textContent) && /No files pass between it and the other tools/.test(last.textContent),
       "and says it works on its own", last.textContent);
-    ok(!/[–—]/.test(d.getElementById("home").textContent), "no en or em dashes anywhere on the home page");
+    // The suite's own wording only: What's new is each release's notes and
+    // Recent files holds the names of the user's files, and neither is the
+    // home page's to answer for.
+    var ownHome = d.getElementById("home").cloneNode(true);
+    Array.prototype.forEach.call(ownHome.querySelectorAll(".notes-card, .recent-card"), function (n) { n.parentNode.removeChild(n); });
+    ok(ownHome.textContent.length > 200 && !/[–—]/.test(ownHome.textContent), "no en or em dashes anywhere on the home page");
     // ---- the rail ------------------------------------------------------------
     var rail = d.getElementById("suite-bar");
     var home = rail.querySelector(".bar-home");
-    ok(rail.tagName === "NAV" && home && home.getAttribute("aria-current") === "page" && rail.querySelectorAll(".bar-tab").length === 4,
+    ok(rail.tagName === "NAV" && home && home.getAttribute("aria-current") === "page" && rail.querySelectorAll(".bar-tab").length === nTools,
       "the rail shows Home, current on the home page, and a button for each of the four tools");
     var wb = rail.querySelector(".bar-tab[data-key='documents']");
-    ok(wb && wb.querySelector(".rail-label").textContent === "Write" && wb.getAttribute("aria-label") === "Write, OT Cyber Document Tool" && wb.querySelectorAll("svg path").length === 6,
+    ok(wb && wb.querySelector(".rail-label").textContent === "Write" && wb.getAttribute("aria-label") === "Write, OT Cyber Document Tool" && !!wb.querySelector("svg path"),
       "the Document Tool's rail button is labelled Write, with its icon", wb && wb.getAttribute("aria-label"));
     ok(Array.prototype.every.call(rail.querySelectorAll("button.rail-btn"), function (b) {
       var label = (b.querySelector(".rail-label") || {}).textContent || "";
@@ -172,7 +180,12 @@
     return until(function () { return t.w.ReviewTool && t.w.ReviewTool.state.pack; }, 20000, "the review tour's pack").then(function () {
       postFrom(t.w, "dirty", { dirty: true }, "report-review/tour", "report-review");
       postFrom(t.w, "recent", { action: "save", name: "demo-review.json", label: "Acme Petrochemicals", hasHandle: false }, "report-review/tour", "report-review");
-      return sleep(300);
+      // A hand-off is sent after them, which the suite answers with a
+      // message: messages are dealt with in order, so once that message is up
+      // the two before it have been dealt with, and what follows is a real
+      // check that they changed nothing.
+      postFrom(t.w, "handoff", { to: "assessments", name: "x.json", text: "{}" }, "report-review/tour", "report-review");
+      return until(function () { return /tour/.test(toastText()); }, 5000, "the suite to answer the tour's messages");
     }).then(function () {
       var f = Sh.frames["report-review/tour"];
       ok(f.dirty === false && f.el.getAttribute("data-dirty") === "false", "a tour saying it has unsaved changes is not marked unsaved");

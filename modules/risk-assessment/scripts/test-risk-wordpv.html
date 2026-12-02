@@ -85,7 +85,8 @@
           ok(paper.querySelectorAll(".dpv-sheet[data-part=cover] .cover-page").length === 1, d.id + ": the cover is drawn on a sheet of its own");
           ok(body.length === want.sheets, d.id + ": one sheet per page the file starts (" + want.sheets + ")", "drew " + body.length);
           ok(paper.querySelectorAll(".dpv-sheet.land").length === want.land, d.id + ": landscape where the file turns landscape (" + want.land + ")", "drew " + paper.querySelectorAll(".dpv-sheet.land").length);
-          var heads = paper.querySelectorAll(".dpv-sheet[data-part=body] > .blk[data-type=heading]").length;
+          // Headings on the sheet, at any depth but not inside a table (was: direct children only).
+          var heads = [].filter.call(paper.querySelectorAll(".dpv-sheet[data-part=body] .blk[data-type=heading]"), function (b) { return !b.closest("table"); }).length;
           ok(heads === want.headings, d.id + ": every heading (" + want.headings + ")", "drew " + heads);
           var pics = paper.querySelectorAll(".dpv-sheet[data-part=body] figure.pic img").length;
           ok(pics === want.pictures, d.id + ": every picture in the body (" + want.pictures + ")", "drew " + pics);

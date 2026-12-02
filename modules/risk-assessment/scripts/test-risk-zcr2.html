@@ -203,7 +203,7 @@
       });
 
       // ---- 8. wording ------------------------------------------------------------------------
-      ok(/requirement wording of clauses 3 and 4/.test(Z.verified.confirmed) && Z.verified.on === "2026-11-26" && Z.verified.houseReading.some(function (h) { return /transferring it/.test(h); }) && Z.verified.houseReading.some(function (h) { return /mandatory/.test(h); }),
+      ok(/requirement wording of clauses 3 and 4/.test(Z.verified.confirmed) && /^\d{4}-\d{2}-\d{2}$/.test(Z.verified.on) && Z.verified.houseReading.some(function (h) { return /transferring it/.test(h); }) && Z.verified.houseReading.some(function (h) { return /mandatory/.test(h); }),
         "the lookup's note: the wording checked, and the new house readings listed");
 
       // ---- 9. the approval says what it does not cover ----------------------------------------

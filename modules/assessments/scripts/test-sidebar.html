@@ -39,9 +39,12 @@ H.test(function (ok) {
     ok(!!toggle && /Assessment/.test(toggle.textContent), "Assessment section header is a collapse toggle");
     ok(!!sb.querySelector(".nav-section-toggle.collapsed"), "selecting an instrument collapses the picker");
     ok(sb.querySelectorAll(".nav-family-title").length === 0, "collapsed: no family headings");
+    // The titles as the catalogue gives them, so a new edition of a framework
+    // does not need this page edited.
+    function titleOf(id) { return (A.Engine.state.instruments.filter(function (i) { return i.id === id; })[0] || {}).title || ""; }
     var navText = sb.textContent;
-    ok(navText.indexOf("CIS Critical Security Controls v8.1.2 Assessment") !== -1, "collapsed: the selected instrument is shown");
-    ok(navText.indexOf("NIST SP 800-53 Rev 5 Control Assessment") === -1, "collapsed: other instruments are hidden");
+    ok(!!titleOf("cis-controls-v8") && navText.indexOf(titleOf("cis-controls-v8")) !== -1, "collapsed: the selected instrument is shown");
+    ok(!!titleOf("nist-800-53") && navText.indexOf(titleOf("nist-800-53")) === -1, "collapsed: other instruments are hidden");
     ok(!!sb.querySelector(".nav-change"), "collapsed: a control returns to the picker");
     ok(/Switch assessment/.test(sb.querySelector(".nav-change").textContent),
        "which says what it does rather than sitting there as an underlined word",
@@ -56,10 +59,10 @@ H.test(function (ok) {
     // The failure this guards against is the instrument picker pushing Capture
     // down a whole screen (it was ~700px before the picker collapsed by
     // default), which on a 1366x768 laptop left no capture nav visible at all.
-    // The bound was 220 until the collapse control was added above it; that
-    // control is deliberately short and costs ~26px, so 280 still catches the
-    // real regression with room for one row of chrome.
-    ok(capture[0].offsetTop < 280, "Capture starts near the top of the sidebar", "offsetTop=" + capture[0].offsetTop);
+    // Measured against where Capture lands with the picker expanded (further
+    // down this page), not against a pixel figure: a row of chrome added above
+    // it moves both, while the picker opening by default again makes them equal.
+    var captureTopCollapsed = capture[0].offsetTop;
 
     // ---- 'change' reopens the picker without dropping the assessment ----
     sb.querySelector(".nav-change").click();
@@ -72,6 +75,13 @@ H.test(function (ok) {
     sb.querySelector(".nav-section-toggle").click();
     sb = document.getElementById("sidebar");
     var fams = famTitles();
+    var captureExpanded = Array.prototype.filter.call(sb.querySelectorAll(".nav-section-title"), function (n) {
+      return n.textContent.trim() === "Capture";
+    })[0];
+    var captureTopExpanded = captureExpanded ? captureExpanded.offsetTop : 0;
+    ok(captureTopCollapsed > 0 && captureTopCollapsed * 2 < captureTopExpanded,
+       "Capture starts near the top of the sidebar, well above where the expanded picker pushes it",
+       "collapsed offsetTop=" + captureTopCollapsed + ", expanded offsetTop=" + captureTopExpanded);
     // Grouped by the kind of work, not the publisher: publisher grouping left
     // CIS in a group of one and NIST in a group of two. Every heading is
     // curated - a raw family id auto-capitalised ("Nist", "Onr") means one was
@@ -86,7 +96,7 @@ H.test(function (ok) {
     ok(fams.indexOf("ISA/IEC 62443") < fams.indexOf("Screening and posture"),
        "groups run from the core standard to the quick screeners", fams.join(" | "));
     ok(sb.querySelectorAll(".nav-family-title").length >= 2, "expanded: family headings return");
-    ok(sb.textContent.indexOf("NIST SP 800-53 Rev 5 Control Assessment") !== -1, "expanded: other instruments visible again");
+    ok(sb.textContent.indexOf(titleOf("nist-800-53")) !== -1, "expanded: other instruments visible again");
 
     sb.querySelector(".nav-section-toggle").click();
     sb = document.getElementById("sidebar");

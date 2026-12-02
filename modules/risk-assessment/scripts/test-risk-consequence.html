@@ -280,12 +280,12 @@
     var t1cells = [].map.call(k1.querySelectorAll('tr[data-threat-id="T1"] td'), function (c) { return c.textContent; });
     ok(/Z1 Unit 300 BPCS/.test(t1row) && /Z3 and C2/.test(t1row) && /External attacker via vendor access/.test(t1row) && /Vendor VPN and jump host \(C2\)/.test(t1row) && /High/.test(t1row),
       "each path: where it acts, its via, threat source, entry point and unmitigated risk", t1row);
-    ok(t1cells[6] === "Reduced to within tolerable risk", "and its treatment decision, in its own column", JSON.stringify(t1cells));
+    ok(t1cells[[].map.call(k1.querySelectorAll("table.path-table thead th"), function (c) { return c.textContent; }).indexOf("Treatment decision")] === "Reduced to within tolerable risk", "and its treatment decision, in its own column", JSON.stringify(t1cells));
     ok(/Impact lower than K1 \(Severe\)/.test(t1row) && !/Impact (lower|higher) than/.test(k1.querySelector('tr[data-threat-id="T4"]').textContent), "a path rated below the consequence says so plainly");
     // UX 8: the path table is named and its last column has a hidden header.
     var ptab = k1.querySelector("table.path-table");
     ok(ptab && ptab.getAttribute("aria-label") === "Scenarios leading to K1" && ptab.querySelector("thead th:last-child .vh").textContent === "Actions", "the path table is named Scenarios leading to K1, its last column Actions (visually hidden)");
-    ok(!!k1.querySelector(".path-scroll > table.path-table"), "it scrolls sideways in a narrow window (UX 9)");
+    ok(!!ptab && !!ptab.closest(".path-scroll"), "it scrolls sideways in a narrow window (UX 9)");
     // Wording 20 / UX 7: the card heading names the consequence; the panel's title line shows only while editing.
     ok(k1.querySelector(".card-h h2").textContent === "K1 Loss of containment of HF acid from an unsafe process state" && !k1.querySelector(".bowtie-k .k-title"), "the title is said once, in the card heading");
     var kp = k1.querySelector(".bowtie-k").textContent;

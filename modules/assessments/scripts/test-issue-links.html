@@ -86,7 +86,9 @@ H.test(function (ok, done) {
     return fresh();
   }).then(function () {
     ok(!!card() && !card().hasAttribute("data-section"), "the panel sits on the report page, outside the report itself (no section key, so never in Word)");
-    ok(card() === document.querySelector("#main .card"), "and leads the page");
+    // Ahead of every section of the report, wherever a notice may sit above it.
+    var firstSection = document.querySelector("#main .card[data-section]");
+    ok(!!firstSection && !!(card().compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING), "and leads the page");
     ok(/^\d+ still to write$/.test(pill()), "the pill counts what is still to write", pill());
     ok(!!line(/^Exposure note: still to be written/) && !!line(/^Top priorities: still to be written/) &&
        !!line(/^How the assessment was run \(Method\): still to be written/),"consultant input lines, by the card's own labels");
@@ -129,9 +131,14 @@ H.test(function (ok, done) {
     var modal = document.querySelector(".modal-backdrop");
     ok(!!modal && /Remediation plan/.test(modal.textContent), "Open: the plan dialogue for that entry");
     ok(E.state.activeTargetId === zone2, "on the zone it belongs to");
-    var tas = modal.querySelectorAll("textarea");
-    tas[1].value = "Introduce named accounts on the engineering workstations.";
-    tas[2].value = "Shared accounts hide who changed the safety logic.";
+    // Each box by its label, not its place among the dialogue's textareas.
+    function planBox(label) {
+      return Array.prototype.filter.call(modal.querySelectorAll(".field"), function (f) {
+        var l = f.querySelector("label"); return l && l.textContent.trim() === label;
+      })[0].querySelector("textarea");
+    }
+    planBox("Recommended action").value = "Introduce named accounts on the engineering workstations.";
+    planBox("Business impact").value = "Shared accounts hide who changed the safety logic.";
     Array.prototype.filter.call(modal.querySelectorAll("button"), function (b) { return b.textContent === "Save"; })[0].click();
     return fresh();
   }).then(function () {
@@ -153,8 +160,10 @@ H.test(function (ok, done) {
     var modal = document.querySelector(".modal-backdrop");
     var focused = document.activeElement;
     ok(!!modal && /Engagement details/.test(modal.textContent), "Fill in: the engagement details");
-    ok(focused && focused.tagName === "INPUT" && focused.parentNode.textContent.toLowerCase().indexOf(first) === 0 &&
-       focused.parentNode.classList.contains("check-flash"), "with the cursor in the first blank field", focused && focused.parentNode.textContent);
+    // The flashed field around the input, however deeply the input sits in it.
+    var flashedField = focused && focused.closest ? focused.closest(".check-flash") : null;
+    ok(focused && focused.tagName === "INPUT" && !!flashedField && flashedField.textContent.toLowerCase().indexOf(first) === 0,
+       "with the cursor in the first blank field", flashedField ? flashedField.textContent : (focused && focused.parentNode.textContent));
     closeModals();
     return fresh();
   }).then(function () {

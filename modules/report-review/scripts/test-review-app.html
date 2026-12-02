@@ -78,7 +78,7 @@
     return poll(function () { return R.state.pack; }).then(function () { pack = R.state.pack; });
   }).then(function () {
     var w = W, d = w.document;
-    ok(pack.schema === "spt-review-pack/1.0" && pack.round === 2, "the tour opens the demo pack: round 2 of a real demo");
+    ok(pack.schema === w.App.ReviewCore.packSchema() && pack.round >= 2 && pack.previousRound.comments.length > 0, "the tour opens the demo pack: a later round of a real demo, with earlier comments (round " + pack.round + ")");
     ok(/demo pack/.test(d.getElementById("rr-demo-note").textContent), "and says it is the demo");
     // ---- the report ---------------------------------------------------------
     var paper = d.getElementById("rr-paper");
@@ -166,7 +166,9 @@
     ok(new RegExp("Showing " + noev + " of").test(count()), "and to items with no evidence (" + noev + ")", count());
     d.querySelector('[data-filter="findings"]').click();
     var sel = d.getElementById("rr-item-target");
-    ok(sel && sel.options.length === 4, "several targets give a chooser");
+    // One entry for all of them, then one per target in the pack.
+    var targetNames = pack.items.map(function (i) { return i.targetName; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+    ok(sel && targetNames.length > 1 && sel.options.length === targetNames.length + 1, "several targets give a chooser", sel && sel.options.length + " for " + targetNames.length);
     type(w, sel, pack.items[0].targetName, "change");
     ok(Array.prototype.every.call(d.querySelectorAll(".rr-item"), function (n) { return n.getAttribute("data-target") === pack.items[0].targetName; }), "which narrows the list to one");
     var it = d.querySelector(".rr-item");
@@ -232,7 +234,7 @@
 
     // ---- the previous round ----------------------------------------------------------
     nav(w, "previous");
-    ok(d.querySelectorAll("[data-prev-id]").length === 3 && /Won't change/.test(main(w).textContent) && /client's template/.test(main(w).textContent) && /Resolved/.test(main(w).textContent), "Previous round lists the earlier comments, statuses and reasons");
+    ok(d.querySelectorAll("[data-prev-id]").length === pack.previousRound.comments.length && /Won't change/.test(main(w).textContent) && /client's template/.test(main(w).textContent) && /Resolved/.test(main(w).textContent), "Previous round lists the earlier comments, statuses and reasons");
     ok(/Changes requested/.test(main(w).textContent), "and the verdicts so far");
     d.querySelector('[data-prev-id="c-demo-1"] .rr-confirm').click();
     ok(R.state.review.confirmations.length === 1 && R.state.review.confirmations[0].commentId === "c-demo-1", "a fix can be confirmed");

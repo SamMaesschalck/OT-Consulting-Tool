@@ -148,13 +148,15 @@
     ok(gen.text === "Fill in QA review by." && R.state.page === "summary" && R.state.review.comments.filter(function (x) { return x.id === gen.id; }).length === 1, "and Save comment keeps you on Summary");
 
     // ---- #12 / #25: what is left to do, and the save -----------------------------------
-    ok(/0\/3/.test(txt(w, "#rr-sum-prev")), "Summary counts the earlier comments looked at", txt(w, "#rr-sum-prev"));
+    // How many earlier comments the demo carries, from the demo.
+    var nPrev = demo.previousRound.comments.length;
+    ok(nPrev > 0 && txt(w, "#rr-sum-prev").indexOf("0/" + nPrev) !== -1, "Summary counts the earlier comments looked at", txt(w, "#rr-sum-prev"));
     d.querySelector('.rr-stat-go[data-go="previous"]').click();
     ok(R.state.page === "previous", "and the count goes to them");
     d.querySelector('[data-prev-id="c-demo-1"] .rr-confirm').click();
-    ok(/^1\/3$/.test(txt(w, '.nav-item[data-page="previous"] .badge')), "the sidebar counts what you have looked at", txt(w, '.nav-item[data-page="previous"] .badge'));
+    ok(txt(w, '.nav-item[data-page="previous"] .badge') === "1/" + nPrev, "the sidebar counts what you have looked at", txt(w, '.nav-item[data-page="previous"] .badge'));
     d.querySelector('.nav-item[data-page="summary"]').click();
-    ok(/^1\/3/.test(txt(w, "#rr-sum-prev")), "confirming one counts it", txt(w, "#rr-sum-prev"));
+    ok(txt(w, "#rr-sum-prev").indexOf("1/" + nPrev) === 0, "confirming one counts it", txt(w, "#rr-sum-prev"));
     ok(!!d.getElementById("rr-no-verdict"), "with no verdict, a line says that is fine for now but not for sending");
     // Severities explained on the verdict: the demo pack has a QA review by field.
     ok(/QA review by/.test(txt(w, '[data-verdict="approved"]')), "an approval says the author can put your name in QA review by, when the report has that field");
@@ -170,7 +172,7 @@
     var printed = 0; w.print = function () { printed++; };
     d.getElementById("rr-print").click();
     ok(printed === 1, "Print or save as PDF prints the page");
-    ok(/Acme Petrochemicals/.test(txt(w, "#rr-print-head")) && /U\. Tester/.test(txt(w, "#rr-print-head")) && /Round/.test(txt(w, "#rr-print-head")) && !!d.getElementById("rr-print-checklist"), "with a header naming the client, the round and the reviewer, and the checklist");
+    ok(txt(w, "#rr-print-head").indexOf(demo.engagement.client) !== -1 && /U\. Tester/.test(txt(w, "#rr-print-head")) && /Round/.test(txt(w, "#rr-print-head")) && !!d.getElementById("rr-print-checklist"), "with a header naming the client, the round and the reviewer, and the checklist");
     ok(w.getComputedStyle(d.getElementById("rr-print-head")).display === "none", "which the screen does not show");
     // What the printout leaves out: the page's own title (the header block names
     // it), the card's "as ..." beside the Reviewer row, and the sections read.
@@ -217,10 +219,12 @@
     R.state.handle = null;
     return new Promise(function (res) { R.saveReview({ shiftKey: true }, res); }).then(function () {
       var f = JSON.parse(hd.store.text), total = d.querySelectorAll(".rr-q").length;
+      // The section the demo's red prompt is in, from the demo.
+      var redSection = (demo.documents[0].blocks.filter(function (b) { return b.id === red.blockId; })[0] || {}).sectionTitle;
       d.querySelector('.nav-item[data-page="checklist"]').click();
       total = d.querySelectorAll(".rr-q").length;
       ok(f.checklistTotal === total && total > 5, "the saved file says how many checklist questions there were (" + total + ")", f.checklistTotal);
-      ok(typeof f.dismissedCheckTitles[red.id] === "string" && /Red prompts left in/.test(f.dismissedCheckTitles[red.id]) && /Executive summary/.test(f.dismissedCheckTitles[red.id]), "and what each dismissed check said", f.dismissedCheckTitles[red.id]);
+      ok(typeof f.dismissedCheckTitles[red.id] === "string" && /Red prompts left in/.test(f.dismissedCheckTitles[red.id]) && !!redSection && f.dismissedCheckTitles[red.id].indexOf(redSection) !== -1, "and what each dismissed check said", f.dismissedCheckTitles[red.id]);
     });
   }).then(function () {
     var w = W, d = D;
@@ -230,12 +234,13 @@
     var all = d.getElementById("rr-item-count").textContent;
     s.focus();
     type(w, s, "Human user identification");
-    return wait(400).then(function () {
+    // The search answers a moment after the typing stops: waited for, not timed.
+    return poll(function () { return d.getElementById("rr-item-count").textContent !== all; }, 5000).then(null, function () {}).then(function () {
       var now = d.getElementById("rr-item-count").textContent;
       ok(now !== all && /Showing [1-9]\d* of/.test(now), "the item search narrows the list as you type", now);
       ok(d.activeElement && d.activeElement.id === "rr-item-search" && d.activeElement.value === "Human user identification", "with the caret still in the box");
       type(w, d.getElementById("rr-item-search"), "");
-      return wait(400);
+      return poll(function () { return d.getElementById("rr-item-count").textContent === all; }, 5000).then(null, function () {});
     }).then(function () {
       ok(!!d.getElementById("rr-basis") && !!d.getElementById("rr-basis-link"), "the basis of assessment has a link to it above the list");
       var adts = Array.prototype.map.call(d.querySelectorAll(".rr-item dt"), function (n) { return n.textContent; });
@@ -249,10 +254,15 @@
       var secs = demo.documents[0].blocks.filter(function (b) { return b.type === "heading" && !b.sub; });
       ok(!!j && w.getComputedStyle(j).display !== "none" && j.options.length === secs.length + 1, "at 768px a Go to section list is in the toolbar, one entry per section", j && j.options.length + " vs " + (secs.length + 1));
       ok(w.getComputedStyle(d.querySelector(".rr-toolbar")).position === "sticky", "and the toolbar stays in view");
-      ok(/Acme Petrochemicals, Plant A/.test(txt(w, ".page-sub")) && /round 2/.test(txt(w, ".page-sub")), "the client and round stay in view under the title", txt(w, ".page-sub"));
+      ok(txt(w, ".page-sub").indexOf(demo.engagement.client + ", " + demo.engagement.site) !== -1 && txt(w, ".page-sub").indexOf("round " + demo.round) !== -1, "the client and round stay in view under the title", txt(w, ".page-sub"));
       var target = secs[Math.floor(secs.length / 2)];
       j.value = target.id; j.dispatchEvent(new w.Event("change", { bubbles: true }));
-      var el = d.querySelector('[data-block-id="' + target.id + '"]'), mainTop = d.getElementById("main").getBoundingClientRect().top;
+      var el = d.querySelector('[data-block-id="' + target.id + '"]');
+      // The tool places the heading, and again a moment later once the blocks
+      // scrolled past have taken their real height (most visibly just after
+      // the window is narrowed), so the place is waited for, not read at once.
+      return poll(function () { var b = d.querySelector(".rr-toolbar").getBoundingClientRect().bottom, t = el.getBoundingClientRect().top; return t >= b - 1 && t < b + 40; }, 5000).then(null, function () {}).then(function () {
+      var mainTop = d.getElementById("main").getBoundingClientRect().top;
       var tbr = d.querySelector(".rr-toolbar").getBoundingClientRect(), top = el.getBoundingClientRect().top;
       ok(top >= tbr.bottom - 1 && top < tbr.bottom + 40 && j.value === target.id, "choosing a section puts its heading just below the toolbar, not under it, and the list stays on it", top + " vs toolbar bottom " + tbr.bottom);
       ok(Math.abs(tbr.top - mainTop) <= 1, "and the toolbar sits flush at the top, with nothing showing above it", tbr.top + " vs " + mainTop);
@@ -267,6 +277,7 @@
       ok(!d.getElementById("rr-mark-read").offsetParent, "wide, the outline's ticks do that job instead");
       ok(w.getComputedStyle(d.getElementById("rr-jump")).display === "none", "wide, the sidebar outline does that job instead");
       R.state.dirty = false;
+      });
     });
   }).then(function () {
     // ---- at 1024px: find stays to hand, and whose review it is stays in view ----------
@@ -274,7 +285,7 @@
     frame.style.width = "1024px";
     d.querySelector('.nav-item[data-page="report"]').click();
     type(w, d.getElementById("rr-report-find"), "the");
-    return wait(400).then(function () {
+    return poll(function () { return /^1 of \d+/.test(txt(w, "#rr-find-count")); }, 5000).then(null, function () {}).then(function () {
       for (var i = 0; i < 12; i++) key(w, d.getElementById("rr-report-find"), "Enter");
       var mr = d.getElementById("main").getBoundingClientRect(), fr = d.getElementById("rr-report-find").getBoundingClientRect();
       ok(/^13 of \d+/.test(txt(w, "#rr-find-count")) && d.getElementById("main").scrollTop > 300, "Next moves down the report", txt(w, "#rr-find-count") + " at " + d.getElementById("main").scrollTop);

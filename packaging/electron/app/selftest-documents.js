@@ -136,7 +136,8 @@ module.exports = function selfTest(win) {
       await run("App.DocApp.openTour(); 0");
       for (let i = 0; i < 50 && !(await run("!!DocumentTool.state.doc")); i++) await sleep(100);
       await run(`DocumentTool.go("issue"); 0`);
-      await sleep(1500);
+      // The Issue page's check answers when it is done, not after a set time.
+      for (let i = 0; i < 200 && !(await run(`!!document.querySelector("#dp-todo-list, #dp-todo-none, #dp-todo-error")`)); i++) await sleep(100);
       const demo = await run(`(function () {
         var T = DocumentTool, d = T.state.doc, pages = [], kinds = {};
         var todo = document.getElementById("dp-todo-list");

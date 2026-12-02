@@ -141,13 +141,15 @@
       return build();
     }).then(function (d) {
       ok(hashes(d) === window.__h0, "withdrawing the asset owner's sign-off leaves both reports' content hash as it was");
+      // What the demo holds is kept and put back from here, not written again below.
+      window.__was = { name: P().approval.name, date: P().approval.date, qa: P().engagement.qaReviewBy, lik: zone("Z1").threats[2].likelihood, z1: zone("Z1").name };
       P().approval.approved = true; P().approval.name = "N. Other"; P().approval.date = "2026-11-09"; P().engagement.qaReviewBy = "A. Checker"; RT.touched();
       return build();
     }).then(function (d) {
       ok(hashes(d) === window.__h0, "so does signing off under another name and date, and filling in QA review by");
       ok(rowValue(d[0], "QA review by") === "A. Checker" && rowValue(d[1], "QA review by") === "A. Checker", "which prints in both reports");
       ok(/N\. Other/.test(rowValue(d[0], "Asset-owner sign-off")), "while the sign-off still prints");
-      P().approval.name = "R. Calder"; P().approval.date = "2026-07-04"; P().engagement.qaReviewBy = "";
+      P().approval.name = window.__was.name; P().approval.date = window.__was.date; P().engagement.qaReviewBy = window.__was.qa;
       zone("Z1").threats[2].likelihood = "";   // T3 unrated
       RT.touched();
       return build();
@@ -156,7 +158,7 @@
       var cs = cells(d[0]);
       ok(cs.indexOf("Not rated × Serious") >= 0, "an unrated threat prints Not rated in words");
       ok(!cs.some(function (c) { return /[—–]/.test(c) && !/^[—–\s]*$/.test(c); }), "and no table cell mixes a dash with other text", cs.filter(function (c) { return /[—–]/.test(c) && !/^[—–\s]*$/.test(c); }).slice(0, 3).join(" | "));
-      zone("Z1").threats[2].likelihood = "low"; RT.touched();
+      zone("Z1").threats[2].likelihood = window.__was.lik; RT.touched();
       return build();
     }).then(function (d) {
       ok(hashes(d) === window.__h0, "and putting it back puts the hash back");
@@ -225,7 +227,7 @@
       return new Promise(function (res) { RR.refreshDocs(res); });
     }).then(function () {
       ok(!RR.exportWarnings().some(function (x) { return x.kind === "changed-since-approval"; }), "recording a different sign-off after the approval is not a change to what was reviewed");
-      P().approval.name = "R. Calder";
+      P().approval.name = window.__was.name;
 
       // ---- the Peer review page follows the rebuild -------------------------------------
       P().suc.description = P().suc.description + " A later edit.";
@@ -307,7 +309,7 @@
       ok(th && RR.isStale(th) === false, "a comment on a threat matches it");
       zone("Z1").name = "Unit 300 DCS"; RT.touched();
       ok(RR.isStale(th) === false, "and still does after the zone is renamed");
-      zone("Z1").name = "Unit 300 BPCS"; RT.touched();
+      zone("Z1").name = window.__was.z1; RT.touched();
 
       // ---- no zones: the high-level report alone ------------------------------------------
       window.__project = JSON.stringify(P());

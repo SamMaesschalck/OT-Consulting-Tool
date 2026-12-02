@@ -80,7 +80,12 @@ window.docx = (function () {
     // The prior read itself (its date and label, its own opportunity id, every
     // delta landing and lower then, the baseline wired as a copy, the
     // comparison's improvements and no regression) is test-tour-priors.html's.
-    ok(E.state.activeAssessmentId === all[1].id,
+    // Found by its visit date, not by its place in the list.
+    var thisYear = all.filter(function (a) {
+      return (a.engagementMeta || {}).dateOfVisit === TP.metadata.dateOfVisit;
+    })[0] || {};
+    var plantDocChecked = false;
+    ok(!!thisYear.id && E.state.activeAssessmentId === thisYear.id,
        "the tour opens on this year's organisation-wide review, not a plant");
 
     // A site is an ASSESSMENT: two plants means two assessments, each naming
@@ -131,13 +136,21 @@ window.docx = (function () {
       ok(/Organisation-wide position/.test(screen) && /Immingham/.test(screen),
          "alongside the organisation-wide card, which names the other plants");
 
-      var built = null, err = null;
-      window.__capturedDoc = null;
+      // The build is asynchronous, so its checks run when it calls back. This
+      // build's own document is taken as it reaches the packer, because the
+      // organisation-wide build further down starts before this one finishes.
+      // The last callback of the page checks that this one ran.
+      var packToBlob = window.docx.Packer.toBlob, built = null;
+      window.docx.Packer.toBlob = function (d) {
+        built = d; window.docx.Packer.toBlob = packToBlob;
+        return packToBlob(d);
+      };
       A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy,
         E.state.profile, E.getActiveNarrative(), {},
-        function (e2) { err = e2; built = window.__capturedDoc; });
-      ok(!err, "its Word report builds", err ? err.message : "");
-      if (built) {
+        function (err) {
+        plantDocChecked = true;
+        ok(!err && !!built, "its Word report builds", err ? err.message : "no document reached the packer");
+        if (!built) return;
         var txt = [];
         (function walk(n) {
           if (!n) return;
@@ -153,13 +166,13 @@ window.docx = (function () {
         // is a separate, deliberately-chosen organisation-wide document.
         ok(!/Immingham/.test(docText),
            "and does NOT name the other plant, whose assessment is its own report");
-      }
+        });
 
       var wbk = A.ExportXLSX.build(E.state.engagement, E.state.instrument,
         E.state.taxonomy, E.state.profile, {});
       ok(!!wbk && (wbk.SheetNames || []).length > 0, "its workbook builds",
          wbk ? (wbk.SheetNames || []).join(",") : "none");
-      E.activateAssessment(all[1].id);   // back to the organisation-wide read
+      E.activateAssessment(thisYear.id);   // back to the organisation-wide read
     }
 
     // The 2024 archive is a prior read, not a peer site, so it must not be
@@ -308,6 +321,7 @@ window.docx = (function () {
         try {
           if (err) { ok(false, "Word build - " + (err.message || err)); return flush(); }
           var t = docText();
+          ok(plantDocChecked, "the per-plant Word report was built and checked before this one");
           ok(t.indexOf("R. Hendry") !== -1 && t.indexOf("OT-SEC-POL v3.0") !== -1,
              "Word: the basis of assessment prints");
           ok(t.indexOf("Beeston control room and engineering workstations") !== -1,

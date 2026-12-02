@@ -116,7 +116,7 @@
         ok(texts().indexOf("Saved earlier.") !== -1 && texts().indexOf("Live work.") !== -1 && texts().length === 2, "Yes adds the unsaved comments to the file", texts().join());
         ok(R.isDirty() && R.state.review.fileId === "rf-mine" && R.state.handle === h1, "still unsaved, and Save writes back to that file");
         ok(/unsaved work added/.test(toastText()), "and says so", toastText());
-        return wait(1000).then(function () { ok(storedTexts().length === 2, "the crash copy then holds both", storedTexts().join()); });
+        return poll(function () { return storedTexts().length === 2; }, 5000).then(null, function () {}).then(function () { ok(storedTexts().length === 2, "the crash copy then holds both", storedTexts().join()); });
       });
     }],
     ["a quick save (finding 66)", function () {
@@ -217,7 +217,7 @@
           D.getElementById("rr-whose-theirs").click();
           ok(R.state.review.fileId === "rf-colleague" && R.state.handle === hc && localStorage.getItem("spt-review:reviewer:v1") === "A Colleague", "carrying on as them opens their file, and the browser takes the name");
           nav("summary");
-          Array.prototype.filter.call(D.querySelectorAll("#main .rr-linkbtn"), function (b) { return b.textContent === "Change your name"; })[0].click();
+          D.getElementById("rr-rename").click();
           R.addComment({ severity: "suggestion", anchor: GEN, text: "Added since." });
           D.getElementById("rr-name-input").value = "Me Myself";
           D.getElementById("rr-name-ok").click();

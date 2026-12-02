@@ -373,14 +373,15 @@ style='mso-list:Ignore'>4.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp
     return g.length === t.rows.length && g.every(function (row) { return row.length === t.cols.length && row.every(function (x) { return !!x; }); });
   }
   step("tables in a file", function () {
-    var t0 = Date.now();
+    // No clock is read: on the virtual clock a time limit round this cannot
+    // fail. The column counts below are what show the work is bounded.
     var d = M.normalise(project({ blocks: [{ type: "table", rows: [
       { cells: [cell("wide", { span: 1000000 }), cell("next")] },
       { cells: [cell("a"), cell("b", { span: 2147483647, rowSpan: 2147483647 })] }
     ] }] }));
-    var t = d.blocks[0], ms = Date.now() - t0;
+    var t = d.blocks[0];
     ok(t.cols.length <= 63 && even(t), "a cell that claims to span a million columns gives a table no wider than Word's widest, with every row the same width", t.cols.length + " columns");
-    ok(/wide/.test(M.text(t)) && /next/.test(M.text(t)) && /a\tb|a.*b/.test(M.text(t)) && ms < 2000, "its words are all there, and it is read at once", M.text(t).replace(/\s+/g, " ").slice(0, 60) + " " + ms + " ms");
+    ok(/wide/.test(M.text(t)) && /next/.test(M.text(t)) && /a\tb|a.*b/.test(M.text(t)), "its words are all there", M.text(t).replace(/\s+/g, " ").slice(0, 60));
     var many = []; for (var i = 0; i < 300; i++) many.push(cell("c" + i));
     d = M.normalise(project({ blocks: [{ type: "table", rows: [{ cells: many }, { cells: [cell("x")] }] }] }));
     t = d.blocks[0];
@@ -389,9 +390,8 @@ style='mso-list:Ignore'>4.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp
     ok(many.every(function (c, k) { return said.indexOf("c" + k) !== -1; }) && /c62 c63 .* c299/.test(M.text(t.rows[0].cells[62].blocks[0]) + " " + t.rows[0].cells[62].blocks.map(M.text).join(" ")),
       "and the words of the cells that were cut are kept, in the last cell", t.rows[0].cells[62].blocks.length + " blocks in the last cell");
     var big = []; for (var r = 0; r < 400; r++) { var row = []; for (var c = 0; c < 63; c++) row.push(cell("", { span: 63, rowSpan: 400 })); big.push({ cells: row }); }
-    t0 = Date.now();
     d = M.normalise(project({ blocks: [{ type: "table", rows: big }] }));
-    ok(d.blocks[0].cols.length <= 63 && even(d.blocks[0]) && Date.now() - t0 < 5000, "400 rows of cells that each claim the whole table are bounded too", d.blocks[0].cols.length + " columns, " + (Date.now() - t0) + " ms");
+    ok(d.blocks[0].cols.length <= 63 && even(d.blocks[0]), "400 rows of cells that each claim the whole table are bounded too", d.blocks[0].cols.length + " columns");
     var fine = { type: "table", header: 1, cols: [2, 1, 1], rows: [
       { cells: [cell("h", { span: 2 }), cell("tall", { rowSpan: 2 })] },
       { cells: [cell("a"), cell("b")] },

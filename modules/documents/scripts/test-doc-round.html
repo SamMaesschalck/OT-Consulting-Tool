@@ -315,6 +315,7 @@
   // ---- 3. a copied chart, diagram and object survive the trip ----------------
   chain = chain.then(function () {
     var b64 = (window.Fixtures || {})["fx-art"];
+    ok(!!b64, "the fx-art fixture is loaded for the copied kept objects");
     if (!b64) return;
     return I.read(new File([bytes(b64)], "fx-art.docx"), { name: "fx-art.docx" }).then(function (r) {
       var doc = M.normalise(r.project), kept = doc.blocks.filter(function (b) { return b.type === "kept"; });

@@ -25,12 +25,16 @@ H.test(function (ok, done) {
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function of(list, check) { return list.filter(function (r) { return r.check === check; }); }
-  var packs = {}, chain = Promise.resolve(), flagged = {};
+  var packs = {}, chain = Promise.resolve(), flagged = {}, issueCount = {};
   Object.keys(RK.CHECKS).forEach(function (k) { flagged[k] = 0; });
   Object.keys(SEED).forEach(function (id) {
     chain = chain.then(function () {
       E.activateInstrument(id);
-      return RV.buildPack();
+      // What the Issue check lists for this demo, to compare the red-prompts
+      // check with below (rather than pinning how many a demo leaves in).
+      return new Promise(function (res) {
+        A.UI.__issue.run(A.UI.__issue.jobs(E.state.engagement.targets.map(function (t) { return t.id; }), "per"), function (err, list) { issueCount[id] = err ? -1 : (list || []).length; res(); });
+      }).then(function () { return RV.buildPack(); });
     }).then(function (r) {
       packs[id] = r.pack;
       var res = RK.run(r.pack, {});
@@ -50,7 +54,9 @@ H.test(function (ok, done) {
     // ---- red prompts ---------------------------------------------------
     var clean = packs[base];
     ok(of(RK.run(clean, {}), "red-prompts").length === 0, "red prompts: a finished demo has none");
-    ok(of(RK.run(packs["ncsc-caf"], {}), "red-prompts").length === 1, "the CAF demo really has one left in, as the Issue check says");
+    ok(issueCount["ncsc-caf"] >= 0 && of(RK.run(packs["ncsc-caf"], {}), "red-prompts").length === issueCount["ncsc-caf"],
+       "the CAF demo has as many left in as the Issue check says",
+       of(RK.run(packs["ncsc-caf"], {}), "red-prompts").length + " vs " + issueCount["ncsc-caf"]);
     var pr = clone(clean), para = firstPara(pr);
     para.red = true; para.runs = [{ t: "[Consultant to write this.]", b: true, i: false, red: true }]; para.text = "[Consultant to write this.]";
     var rr = of(RK.run(pr, {}), "red-prompts");

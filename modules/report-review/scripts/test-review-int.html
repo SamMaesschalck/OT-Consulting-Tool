@@ -73,7 +73,8 @@
     d.dispatchEvent(e);
     ok(e.defaultPrevented && d.activeElement === box, "Ctrl+F on the Report page goes to it");
     type(w, box, "zone");
-    return wait(400).then(function () {
+    // The find answers a moment after the typing stops: waited for, not timed.
+    return poll(function () { return /^1 of \d+$/.test(txt(w, "#rr-find-count")); }, 5000).then(null, function () {}).then(function () {
       var marks = d.querySelectorAll("#rr-paper mark.rr-find");
       ok(marks.length > 2 && d.querySelectorAll("#rr-paper mark.rr-find.cur").length === 1 && /^1 of \d+$/.test(txt(w, "#rr-find-count")), "typing marks every match in the report and counts them", marks.length + " " + txt(w, "#rr-find-count"));
       ok(!d.querySelector(".rr-side mark.rr-find"), "but not in the comments beside it");
@@ -87,7 +88,7 @@
       d.getElementById("rr-report-find").dispatchEvent(esc);
       ok(!d.querySelector("#rr-paper mark.rr-find") && d.getElementById("rr-report-find").value === "", "Escape clears it");
       type(w, d.getElementById("rr-report-find"), "qqxqqzz");
-      return wait(400);
+      return poll(function () { return txt(w, "#rr-find-count") === "Not found"; }, 5000).then(null, function () {});
     }).then(function () {
       ok(txt(w, "#rr-find-count") === "Not found" && !d.querySelector("#rr-paper mark.rr-find"), "a word not in the report says so");
       d.querySelector('.nav-item[data-page="summary"]').click();

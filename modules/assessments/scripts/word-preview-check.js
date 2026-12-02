@@ -99,7 +99,7 @@ H.test(function (ok, done) {
           ok(body.length === want.sheets, id + ": one sheet per page the file starts (" + want.sheets + ")", "drew " + body.length);
           ok(paper.querySelectorAll(".dpv-sheet.land").length === want.land, id + ": a landscape sheet for each landscape page start (" + want.land + ")",
             "drew " + paper.querySelectorAll(".dpv-sheet.land").length);
-          var heads = Array.prototype.map.call(paper.querySelectorAll(".dpv-sheet[data-part=body] > .blk[data-type=heading]"), function (b) {
+          var heads = Array.prototype.map.call(paper.querySelectorAll(".dpv-sheet[data-part=body] .blk[data-type=heading]"), function (b) {
             var n = b.querySelector(".hnum").textContent, t = b.querySelector(".txt").textContent;
             return ((n ? n + " " : "") + t).replace(/\s+/g, " ").trim();
           });

@@ -50,7 +50,8 @@ body{font:17px "Segoe UI",sans-serif;padding:22px;color:#1A2533}
     E.findResponse(tid, "SR1.1").slChoice === 1 && /"met"/.test(items11) && /"not-met"/.test(items11));
 
   var file1 = E.getProjectFile();
-  check("getProjectFile returns schemaVersion 2.0",  file1.schemaVersion === "2.0");
+  // The current schema, as storage names it, so a schema bump is not an edit here.
+  check("getProjectFile returns the current schemaVersion (" + STG.SCHEMA_VERSION + ")",  !!STG.SCHEMA_VERSION && file1.schemaVersion === STG.SCHEMA_VERSION);
   check("project.clientName set",                    file1.project.clientName === "Acme Petrochemicals");
   check("activeInstrumentId set",                    file1.activeInstrumentId === "iec-62443-3-3");
   check("assessment exists for 62443-3-3",           !!STG.findAssessment(file1, "iec-62443-3-3"));
@@ -159,7 +160,7 @@ body{font:17px "Segoe UI",sans-serif;padding:22px;color:#1A2533}
   STG.loadProjectFromFile(file, function (res) {
     check("v1 loads OK",                       res.ok === true);
     check("v1 migrated flag set",              res.migrated === true);
-    check("schema is now 2.0",                 res.data.schemaVersion === "2.0");
+    check("schema is now the current one",     res.data.schemaVersion === STG.SCHEMA_VERSION);
     check("project.clientName migrated",       res.data.project.clientName === "Legacy Client");
     check("assessment key matches v1 id",      !!STG.findAssessment(res.data, "iec-62443-3-3"));
     check("activeInstrumentId set from v1",    res.data.activeInstrumentId === "iec-62443-3-3");

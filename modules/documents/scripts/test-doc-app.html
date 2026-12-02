@@ -36,8 +36,11 @@
     document.getElementById("out").textContent = lines.join("\n");
   }
   window.addEventListener("error", function (e) { ok(false, "the page ran without a script error", e.message + " (line " + e.lineno + ")"); finish(); });
+  // The limit is on the virtual clock, where 20 ms steps cost almost no real
+  // time: it is set long (30,000 tries) so that real work, such as packing a
+  // file or loading a frame, is not timed out while it is still going on.
   function poll(test, ms) {
-    var end = Date.now() + (ms || 30000);
+    var end = Date.now() + (ms || 600000);
     return new Promise(function (resolve, reject) {
       (function go() {
         var v; try { v = test(); } catch (e) { v = null; }
@@ -432,6 +435,8 @@
           ok(opened2 === false && D.state.doc === keep && D.state.dirty === true, "an import that is refused leaves the open document as it was, still unsaved, even after Discard was chosen");
           D.markClean();
           // A write that is still waiting for the documents above must not land in what follows.
+          // It is written now, whatever the autosave delay is set to.
+          S.autosave.flush();
           return later(1600);
         });
       });
@@ -531,6 +536,7 @@
     // ---------- autosave ----------
     // First let any write still waiting from the edits above land, so the
     // store starts empty.
+    S.autosave.flush();
     return later(1600);
   }).then(function () {
     W.localStorage.removeItem(POINTERS);
@@ -711,6 +717,9 @@
     D.state.doc.info.title = "Changed in the tour";
     D.touched({ info: true });
     D.touched({ blocks: [D.state.doc.blocks[0].id] });
+    // Anything waiting to be autosaved is written now, so the check below
+    // does not depend on the wait being longer than the autosave delay.
+    S.autosave.flush();
     return later(1600).then(function () {
       ok(D.state.dirty === false && $("btn-save").textContent === "Save" && unloadAsks() === false, "the tour is never unsaved work, whatever is changed");
       ok(mem.docs[id] === undefined && pointers()[id] === undefined, "and nothing of it is autosaved");
@@ -785,17 +794,24 @@
     // ---------- the real store, where the browser lets it run ----------
     // Everything above used the store in this page. The one the tool ships
     // with is a thin wrapper over IndexedDB, which answers in real time while
-    // this run's clock is virtual: the timer below burns a little real time
-    // on every tick so that it has the chance to. Where it still does not
-    // answer, the tool must say autosave is off, and that is what is checked.
-    var sink = 0, burn = setInterval(function () { for (var i = 0; i < 2e7; i++) sink += i % 7; }, 20);
+    // this run's clock is virtual. For this part the clock is held to real
+    // time: a message bounced to ourselves keeps a task queued, so the clock
+    // cannot jump over a wait, and the page's own 20 ms timer is stopped
+    // meanwhile (the two together make every wait crawl). No processor time
+    // is burnt for it. Where the store still does not answer, the tool must
+    // say autosave is off, and that is what is checked.
+    clearInterval(beat);
+    var held = true, bounce = new MessageChannel();
+    bounce.port1.onmessage = function () { if (held) bounce.port2.postMessage(0); };
+    bounce.port2.postMessage(0);
+    function release() { if (!held) return; held = false; beat = setInterval(function () {}, 20); }
     return boot(frame).then(function () {
       S.bytesStore = null;   // back to the tool's own
       return poll(function () { return S.autosave.status() !== "unknown"; }, 60000);
     }).then(function () {
       var st = S.bytesStore;
       if (S.autosave.status() !== "on") {
-        clearInterval(burn);
+        release();
         ok($("autosave-note").textContent === "Autosave is off. Save often.", "IndexedDB did not answer in this run: the header says autosave is off (the real store is then a manual check)");
         return;
       }
@@ -825,15 +841,23 @@
       }).then(function (buf) {
         ok(same(new Uint8Array(buf), raw), "byte for byte");
         S.autosave.discard(doc.id);
-        return later(1500);
+        // The removal is not waited for by anyone: ask until it has happened.
+        return new Promise(function (res) {
+          var tries = 0;
+          (function again() {
+            Promise.all([st.getDoc(doc.id), st.getBlobs(doc.id)]).then(function (r) {
+              if ((r[0] === null && Object.keys(r[1]).length === 0) || ++tries > 200) res(); else setTimeout(again, 50);
+            }, res);
+          })();
+        });
       }).then(function () {
         return Promise.all([st.getDoc(doc.id), st.getBlobs(doc.id), st.getBlobs(other)]);
       }).then(function (r) {
         ok(r[0] === null && Object.keys(r[1]).length === 0 && J(Object.keys(r[2])) === J(["m1"]) && pointers()[doc.id] === undefined, "discarding removes that document's record and bytes, and no other document's");
-        clearInterval(burn);
+        release();
         return st.remove(other);
       });
-    }).then(null, function (e) { clearInterval(burn); throw e; });
+    }).then(null, function (e) { release(); throw e; });
   }).then(function () {
     ok(errors.length === 0, "no script error or unhandled rejection in the tool throughout", errors.join(" | "));
     finish();

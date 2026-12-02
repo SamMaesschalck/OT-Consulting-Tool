@@ -426,7 +426,7 @@ FixImport.part("a", function (ok, eq) {
       eq([c && c.count, c && c.examples, r.project.options.contents], [1, ["Contents", "Executive summary 3", "Findings 4"], true], "11 the heading's word is quoted with the contents lines, and the template's own contents list is switched on");
       eq(entry(r.report, "front-matter").blockIds, [b[0].id, b[1].id], "11 the front matter line lists what is really before the first heading");
       return exported(r.project).then(function (xml) {
-        ok(!/>Contents<\/w:t>[\s\S]*>Contents<\/w:t>/.test(xml.replace(/<w:hdr[\s\S]*$/, "")) || xml.split(">Contents</w:t>").length === 2, "11 the exported Word file has one Contents heading, the template's own", String(xml.split(">Contents</w:t>").length - 1));
+        ok(xml.split(">Contents</w:t>").length === 2, "11 the exported Word file has one Contents heading, the template's own", String(xml.split(">Contents</w:t>").length - 1));
       });
     }).then(function () {
       // An older template: the heading is a plain Heading 1 that only says "Contents".

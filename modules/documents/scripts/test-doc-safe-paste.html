@@ -762,8 +762,17 @@ var FIX = {
 <script>
 (function () {
   var lines = [], fail = 0;
-  function ok(c, n, d) { lines.push((c ? "PASS " : "FAIL ") + n + (!c && d ? " - " + d : "")); if (!c) fail++; }
+  // Written out as it goes, so a run cut short shows the last line reached.
+  function ok(c, n, d) {
+    lines.push((c ? "PASS " : "FAIL ") + n + (!c && d ? " - " + d : "")); if (!c) fail++;
+    document.getElementById("out").textContent = lines.join("\n") + "\n\nincomplete";
+  }
+  // Reading a pasted picture is real work no timer stands for, and the
+  // virtual clock runs out the moment nothing is queued: a timer kept waiting
+  // holds the page open until the tests finish.
+  var beat = setInterval(function () {}, 20);
   function finish() {
+    clearInterval(beat);
     lines.push("", fail === 0 ? "ALL TESTS PASSED" : fail + " FAILED");
     document.getElementById("out").textContent = lines.join("\n");
   }
@@ -978,8 +987,10 @@ var FIX = {
   step("real picture store", function () {
     // Once through the tool's own picture store, so the join is proven too.
     App.DocPictures.fromFile = realFromFile;
-    var timeout = new Promise(function (res) { setTimeout(function () { res("timeout"); }, 20000); });
-    return Promise.race([P.fromHtml('<img src="data:image/png;base64,' + PNG + '">', doc), timeout]).then(function (r) {
+    // No race against a timer: on the virtual clock a timer can come due
+    // before the read has had any real time. A read that never answers shows
+    // as a page that did not finish.
+    return P.fromHtml('<img src="data:image/png;base64,' + PNG + '">', doc).then(function (r) {
       App.DocPictures.fromFile = fakeFromFile;
       var pic = r && r.blocks && r.blocks[0];
       ok(!!pic && pic.type === "picture" && pic.width === 1 && pic.height === 1 && r.media[pic.media].type === "image/png" && r.media[pic.media].blob.size > 0,

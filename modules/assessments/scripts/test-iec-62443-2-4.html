@@ -281,12 +281,22 @@ H.test(function (ok, done) {
   var d = E.scoreActiveTarget(), c = d.overall.counts;
   ok(A.Tour24.rows.length === 111, "the demo answers every requirement in scope (111)", String(A.Tour24.rows.length));
   ok(E.getActiveTarget().name === "Vessel operations and maintenance service", "the demo target is the vessel service");
-  ok(c.notMet === 8 && c.ML1 === 17 && c.ML2 > 30 && c.ML3 > 20 && c.ML4 === 3 && c.unknown === 3,
-     "answers spread across not met, ML1, ML2, ML3 with a few ML4 and unknowns", JSON.stringify(c));
+  // The tallies come from the demo's own rows, so retuning one answer there
+  // does not need this page edited; the spread itself is still asked for.
+  var demoTally = { notMet: 0, ML1: 0, ML2: 0, ML3: 0, ML4: 0, unknown: 0 };
+  A.Tour24.rows.forEach(function (row) {
+    var k = row.unknown ? "unknown" : (row.ml === "not-met" ? "notMet" : row.ml);
+    if (k in demoTally) demoTally[k]++;
+  });
+  ok(["notMet", "ML1", "ML2", "ML3", "ML4", "unknown"].every(function (k) { return c[k] === demoTally[k]; }) &&
+     c.notMet > 0 && c.ML1 > 0 && c.ML2 > 30 && c.ML3 > 20 && c.ML4 > 0 && c.ML4 < c.ML1 && c.unknown > 0 && c.unknown < c.ML1,
+     "answers spread across not met, ML1, ML2, ML3 with a few ML4 and unknowns", JSON.stringify(c) + " vs rows " + JSON.stringify(demoTally));
   ok(d.outOfScopeElements.length === 1 && d.outOfScopeElements[0].elementId === "SP05" && d.outOfScopeElements[0].note.length > 20,
      "SP05 SIS is out of scope, with a scope note");
-  ok(d.roadmap.length === 25 && d.roadmap.every(function (it) { return it.owner && it.action && it.impact; }),
-     "every roadmap item carries a remediation plan", String(d.roadmap.length));
+  // One roadmap item for each row the demo wrote a plan for.
+  var demoPlans = A.Tour24.rows.filter(function (row) { return !!row.rem; }).length;
+  ok(d.roadmap.length > 0 && d.roadmap.length === demoPlans && d.roadmap.every(function (it) { return it.owner && it.action && it.impact; }),
+     "every roadmap item carries a remediation plan", d.roadmap.length + " on the roadmap, " + demoPlans + " plans in the demo");
   ok(d.perRequirement.filter(function (it) { return it.notes; }).length >= 3, "consultant notes on at least three rows");
 
   A.UI.go("report");

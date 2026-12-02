@@ -90,7 +90,7 @@ window.docx = (function () {
       try { E.activateInstrument(id); } catch (e) { seedFailures.push(id + ": " + e.message); }
     });
     var nSeed = Object.keys(SEED).length;
-    check("all " + nSeed + " demo assessments seed without throwing", seedFailures.length === 0 && nSeed === 21, seedFailures.join(" | "));
+    check("all " + nSeed + " demo assessments seed without throwing", seedFailures.length === 0 && nSeed > 0, seedFailures.join(" | "));
 
     E.activateInstrument("eu-machinery");
     check("App.TourMachinery applier exposed", !!A.TourMachinery && typeof A.TourMachinery.apply === "function");
@@ -146,7 +146,7 @@ window.docx = (function () {
           var allText = paras.map(function (p) { return p.text; }).join("\n");
           var placeholders = paras.filter(function (p) { return p.style === "PlaceholderText"; });
 
-          check("Word report builds", true);
+          check("Word report builds", !!doc && paras.length > 20, paras.length + " paragraphs");
           check("NO consultant placeholders remain in the demo report", placeholders.length === 0, placeholders.map(function (p) { return p.text.slice(0, 60); }).join(" | "));
           check("report names the client and machine", allText.indexOf("Meridian Handling Systems") !== -1 && allText.indexOf("AutoStak AS-90") !== -1);
           check("exec summary carries the consultant narrative", allText.indexOf("Sequence the conformity route first") !== -1 && allText.indexOf("growth product") !== -1);

@@ -169,7 +169,9 @@
     ok(/^Criteria set to five levels each; \d+ ratings? moved\.$/.test(toastEl().firstChild.textContent), "the toast: Criteria set to five levels each; n ratings moved.", toastEl().textContent);
 
     // ---- 5. An action that changed nothing offers no Undo; the same criteria again ask nothing ----
-    var tolSel = [].filter.call(main().querySelectorAll("select"), function (s) { return [].some.call(s.options, function (o) { return o.value === "very-high"; }) && !s.getAttribute("data-field") && !s.getAttribute("data-action"); })[0];
+    // Step 1's tolerable risk select, found by its label (was: the only select offering Very high without a data attribute).
+    function tolField() { var f = [].filter.call(main().querySelectorAll(".field"), function (x) { var l = x.querySelector("label"); return l && l.textContent === "Tolerable risk"; })[0]; return f ? f.querySelector("select") : null; }
+    var tolSel = tolField();
     change(tolSel, P().srs.tolerableRisk === "high" ? "low" : "high");
     ok(RT.canUndo(), "an earlier change is ready to undo");
     var before5 = JSON.stringify(P());
@@ -266,7 +268,7 @@
     ok(te.getAttribute("role") === "status" && te.getAttribute("aria-live") === "polite", "the toast is a polite live region");
     RT.toast("Checking.");
     ok(w.getComputedStyle(te).display !== "none", "shown");
-    var mk0 = RT.undoMark(); tolSel = [].filter.call(main().querySelectorAll("select"), function (s) { return [].some.call(s.options, function (o) { return o.value === "very-high"; }) && !s.getAttribute("data-field") && !s.getAttribute("data-action"); })[0];
+    var mk0 = RT.undoMark(); tolSel = tolField();
     change(tolSel, "high"); A.offerUndo("Changed.", null, mk0);
     var ub = toastUndo();
     ok(!!ub && ub.getAttribute("aria-keyshortcuts") === "Control+Z" && ub.getAttribute("title") === "Undo (Ctrl+Z)", "its Undo names its shortcut");

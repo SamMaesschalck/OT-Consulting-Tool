@@ -328,7 +328,7 @@
     T.dragSelect("b9", "b7");
     ok(sel().ids.join() === "b7,b8,b9", "upwards too", sel().ids.join());
     pointer("pointerdown", tel("b2"));
-    ok(editable().length === 1 && editable()[0] === tel("b2") && sel() === null || (sel() && sel().type !== "blocks"), "pressing in a block makes its text editable there and then, and drops the block selection");
+    ok(editable().length === 1 && editable()[0] === tel("b2") && (sel() === null || sel().type !== "blocks"), "pressing in a block makes its text editable there and then, and drops the block selection");
     pointer("pointermove", tel("b3"));
     ok(sel().type === "blocks" && sel().ids.join() === "b2,b3" && $("paper").classList.contains("dragging"), "moving into the next block with the button down starts a block selection");
     pointer("pointermove", tel("b2"));

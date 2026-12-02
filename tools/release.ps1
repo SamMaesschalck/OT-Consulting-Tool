@@ -34,7 +34,10 @@
 #
 # Publishing is then two steps (printed at the end): push the tag, and create
 # the GitHub release with the files from dist\<label>\ attached.
-param([switch]$SkipTests, [switch]$NoTag)
+# -Parallel <n>: test pages run at once (default 4: on an 8-core machine more
+# gained nothing, as the pages that run alone and the longest pages set the pace). Pages a module lists as tests.alone still run on their own, and a page
+# that fails is run once more alone before the release is stopped.
+param([switch]$SkipTests, [switch]$NoTag, [switch]$SerialBuilds, [ValidateRange(1, 32)][int]$Parallel = [Math]::Max(1, [Math]::Min(4, [int]([Environment]::ProcessorCount / 2))))
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
@@ -70,13 +73,13 @@ if (-not $SkipTests) {
     if ($ModuleInfo.tests.virtualTimeMs) { $vt = [int]$ModuleInfo.tests.virtualTimeMs }
     if ($ModuleInfo.tests.timeoutSec) { $to = [int]$ModuleInfo.tests.timeoutSec }
     Write-Output "Running the $AppProduct test pages..."
-    & (Join-Path $PSScriptRoot "run-tests.ps1") -Module $m -VirtualTimeMs $vt -TimeoutSec $to
+    & (Join-Path $PSScriptRoot "run-tests.ps1") -Module $m -VirtualTimeMs $vt -TimeoutSec $to -Parallel $Parallel
     if ($LASTEXITCODE -ne 0) { throw "The $m test pages did not pass. See test-results\$m\." }
   }
   # The suite shell's own pages (platform\scripts\test-*.html): no module.json,
   # so the runner's defaults apply.
   Write-Output "Running the suite shell's test pages..."
-  & (Join-Path $PSScriptRoot "run-tests.ps1") -Root (Join-Path $repo "platform")
+  & (Join-Path $PSScriptRoot "run-tests.ps1") -Root (Join-Path $repo "platform") -Parallel $Parallel
   if ($LASTEXITCODE -ne 0) { throw "The platform test pages did not pass. See test-results\platform\." }
 }
 
@@ -99,19 +102,71 @@ foreach ($m in $builds) {
   & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo "packaging\single-html\run-check.ps1") -Module $m
   if ($LASTEXITCODE -ne 0) { throw "The $m single HTML parity check did not pass. See test-results\check-single-html-$m.txt" }
   Copy-Item $page $out
+}
 
-  # 4. Portable exe + self-test
-  Write-Output "Building the $AppProduct portable exe and running its self-test..."
-  Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue   # VS Code terminals set it; the exe then runs as Node
-  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo "packaging\electron\build-portable-exe.ps1") -Module $m -SelfTest
-  if ($LASTEXITCODE -ne 0) { throw "build-portable-exe.ps1 -Module $m failed" }
+# The single HTML files are all built and checked (a minute or two) before the
+# first exe (several minutes each), so a fault any of them would show stops
+# the release early.
+#
+# 4. Portable exes, then their self-tests.
+# The exes are built side by side, each in a staging project of its own and
+# each wrapping the single HTML staged above, exactly as checked (-OwnStage
+# -UsePage). The self-tests then run one at a time, as each drives a real
+# window and waits on real time. -SerialBuilds builds one exe at a time, as
+# does a machine that has not built an exe before (the first build downloads
+# Electron and electron-builder, which the others then share).
+Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue   # VS Code terminals set it; the exe then runs as Node
+$portable = Join-Path $repo "packaging\electron\build-portable-exe.ps1"
+. (Join-Path $repo "packaging\module-info.ps1") -Module $builds[0]
+$warm = (Test-Path (Join-Path $ElectronRoot "builder\node_modules\.bin\electron-builder.cmd")) -and
+        @(Get-ChildItem (Join-Path $ElectronRoot "electron-dist-*\electron.exe") -ErrorAction SilentlyContinue).Count -gt 0
+if ($SerialBuilds -or -not $warm) {
+  foreach ($m in $builds) {
+    . (Join-Path $repo "packaging\module-info.ps1") -Module $m
+    Write-Output "Building the $AppProduct portable exe..."
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $portable -Module $m
+    if ($LASTEXITCODE -ne 0) { throw "build-portable-exe.ps1 -Module $m failed" }
+  }
+} else {
+  $logDir = Join-Path $repo "test-results\release"
+  New-Item -ItemType Directory -Force $logDir | Out-Null
+  $jobs = @()
+  foreach ($m in $builds) {
+    . (Join-Path $repo "packaging\module-info.ps1") -Module $m
+    # The page each exe wraps is the staged one, whatever a later build wrote.
+    Copy-Item (Join-Path $out $AppPageName) (Join-Path $repo "packaging\single-html\$AppPageName") -Force
+    $log = Join-Path $logDir "build-exe-$m.log"
+    $proc = Start-Process -FilePath "powershell" -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
+      -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$portable`"", "-Module", $m, "-OwnStage", "-UsePage")
+    $null = $proc.Handle   # held, so ExitCode is there once it ends
+    $jobs += [pscustomobject]@{ m = $m; proc = $proc; log = $log; product = $AppProduct }
+  }
+  Write-Output "Building $($jobs.Count) portable exes side by side (logs in $logDir)..."
+  foreach ($j in $jobs) {
+    if (-not $j.proc.WaitForExit(3600000)) { try { $j.proc.Kill() } catch {}; throw "The $($j.m) exe build did not finish within an hour. See $($j.log)" }
+    if ($j.proc.ExitCode -ne 0) {
+      # Built again on its own, as a test page is run again: a fault of the
+      # build fails twice, one of building beside the others passes.
+      Write-Output "  $($j.product): the build beside the others failed (see $($j.log)); building it again on its own..."
+      . (Join-Path $repo "packaging\module-info.ps1") -Module $j.m
+      Copy-Item (Join-Path $out $AppPageName) (Join-Path $repo "packaging\single-html\$AppPageName") -Force
+      & powershell -NoProfile -ExecutionPolicy Bypass -File $portable -Module $j.m -OwnStage -UsePage
+      if ($LASTEXITCODE -ne 0) { throw "build-portable-exe.ps1 -Module $($j.m) failed twice. See $($j.log)" }
+    }
+    Write-Output "  built: $($j.product)"
+  }
+}
+foreach ($m in $builds) {
+  . (Join-Path $repo "packaging\module-info.ps1") -Module $m   # $AppProduct, $AppExeName, $ElectronOut
+  Write-Output "Running the $AppProduct exe self-test..."
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $portable -Module $m -SelfTestOnly
+  if ($LASTEXITCODE -ne 0) { throw "The $m exe self-test could not be run" }
   $selftest = Join-Path $ElectronOut "selftest-portable.txt"
   if (-not (Test-Path $selftest) -or ([IO.File]::ReadAllText($selftest) -notmatch 'ALL TESTS PASSED')) { throw "The $m exe self-test did not pass. See $selftest" }
   $exe = Join-Path $ElectronOut "dist\$AppExeName"
   if (-not (Test-Path $exe)) { throw "The built exe is not where expected, named for $label`: $exe" }
   Copy-Item $exe $out
 }
-
 # 5. Stage: every file named for this version, and their checksums
 $staged = @(Get-ChildItem $out -File)
 if ($staged.Count -ne 2 * $builds.Count) { throw "Expected $(2 * $builds.Count) files in $out, found $($staged.Count)" }

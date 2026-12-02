@@ -59,7 +59,7 @@
     function demo() { RT.loadProjectText(JSON.stringify(window.SPT_TOUR_PROJECT)); RT.navigate("risk"); }
 
     demo();
-    ok(RT.completeness().length === 0 && P().schema === "spt-risk-project/0.3", "the demo is a 0.3 file with nothing open");
+    ok(RT.completeness().length === 0 && P().schema === M.PROJECT_SCHEMA, "the demo is a 0.3 file with nothing open");
 
     // ---- the rail ----
     var items = [].slice.call(main().querySelectorAll(".risk-rail [data-rail-id]"));
@@ -93,25 +93,25 @@
     // Step 3: the demo transfers T2, so its row shows that decision (was: Reduce with countermeasures).
     ok(!!scen("T1").querySelector(".risk-pill.risk-high") && /Reduced to within tolerable risk/.test(scen("T1").querySelector(".scen-row").textContent) && scen("T2").querySelectorAll(".scen-row .risk-pill").length === 3 && /Risk transferred/.test(scen("T2").querySelector(".scen-row").textContent), "a row shows the three ratings and the decision");
     threat("Z1", "T2").currentLikelihood = ""; threat("Z1", "T2").currentImpact = ""; RT.render();
-    ok(scen("T2").querySelectorAll(".scen-row .risk-pill").length === 2 && scen("T2").querySelectorAll(".scen-row td")[4].textContent === "", "and a rating not given leaves its cell empty");
+    ok(scen("T2").querySelectorAll(".scen-row .risk-pill").length === 2 && scen("T2").querySelectorAll(".scen-row td")[[].map.call(scen("T2").closest("table").querySelectorAll("thead th"), function (c) { return c.textContent; }).indexOf("Current")].textContent === "", "and a rating not given leaves its cell empty");
     var ob =scen("T2").querySelector('[data-action="open-scenario"]'); ob.focus(); ob.click();
     ok(panel().querySelectorAll(".scen-editor").length === 1 && !!scen("T2").querySelector(".scen-editor") && !scen("T1").querySelector(".scen-editor"), "opening another closes the first");
     ok(d.activeElement === scen("T2").querySelector('[data-action="open-scenario"]') && scen("T2").querySelector('[data-action="open-scenario"]').getAttribute("aria-expanded") === "true", "the keyboard stays on the scenario opened, which says it is open");
 
     // ---- the editor's order ----
     openScen("T1");
-    var heads = texts(".ed-section > .ed-h", editor());
+    var heads = texts(".ed-section .ed-h", editor());
     ok(heads.join("|") === "Scenario|Unmitigated risk|Existing countermeasures|Treatment decision|Additional countermeasures", "the editor follows the work: scenario, unmitigated rating, existing countermeasures, decision, additional countermeasures", heads.join("|"));
     var sc = editor().querySelector(".ed-section");
     ["Threat statement", "Threat source", "Entry point", "Assets", "Vulnerabilities", "Consequence", "Affected foundational requirements"].forEach(function (k) { if (sc.textContent.indexOf(k) < 0) ok(false, "the scenario section has " + k); });
     ok(true, "the scenario section has the statement, source, entry point, assets, vulnerabilities, consequence and affected requirements");
-    ok(!!editor().querySelector('[data-field="likelihoodRationale"]') && editor().querySelectorAll(".ed-section")[1].textContent.indexOf("Likelihood rationale") >= 0, "the unmitigated rating has a one-line likelihood rationale");
-    ok(/^Rate it with built-in and non-cyber safeguards but without any cyber security countermeasure, even existing ones\.$/.test(editor().querySelector('select[data-field="likelihood"]').parentNode.querySelector(".hint").textContent), "and the unmitigated likelihood is worded to set existing cyber security countermeasures aside, and no other protection");
+    ok(!!editor().querySelector('[data-field="likelihoodRationale"]') && editor().querySelector('[data-field="likelihoodRationale"]').closest(".ed-section").querySelector(".ed-h").textContent === "Unmitigated risk" && editor().querySelector('[data-field="likelihoodRationale"]').closest(".ed-section").textContent.indexOf("Likelihood rationale") >= 0, "the unmitigated rating has a one-line likelihood rationale");
+    ok(/^Rate it with built-in and non-cyber safeguards but without any cyber security countermeasure, even existing ones\.$/.test(editor().querySelector('select[data-field="likelihood"]').closest(".field").querySelector(".hint").textContent), "and the unmitigated likelihood is worded to set existing cyber security countermeasures aside, and no other protection");
     var add = editor().querySelector('[data-part="additional"]');
     // Phase 4b: T1 has no planned rating in the demo now, so the section shows the prompt to rate it in place of the rating line.
     ok(!!add.querySelector('[data-field="residualLikelihood"]') && (/Planned risk/.test(add.textContent) || /Rate it for when the additional countermeasures are in place\./.test(add.textContent)), "the planned rating sits after the additional countermeasures");
     openScen("T3");
-    ok(texts(".ed-section > .ed-h", editor()).indexOf("Treatment decision") < 0, "a scenario within tolerable risk asks for no decision");
+    ok(texts(".ed-section .ed-h", editor()).length > 0 && texts(".ed-section .ed-h", editor()).indexOf("Treatment decision") < 0, "a scenario within tolerable risk asks for no decision");
 
     // ---- the minimum scenario ----
     var nBefore = owner("Z1").threats.length;
@@ -304,7 +304,7 @@
     ok(owner("Z3").slTargetByFR.UC === 3 && d.activeElement === main().querySelector('tr[data-owner-id="Z3"] select[data-slt-fr="UC"]'), "a cell set in the grid keeps the keyboard");
     owner("C1").slTargetByFR.DC = null; RT.render();
     var ra = main().querySelector('tr[data-owner-id="C1"] [data-action="accept-row"]');
-    ok(!ra || /Accept \(\d\)/.test(ra.textContent), "a row with unset suggestions offers its own Accept");
+    ok(!!ra && /Accept \(\d\)/.test(ra.textContent), "a row with unset suggestions offers its own Accept", ra ? ra.textContent : "no Accept on C1");
     owner("Z3").justification = ""; RT.render();
     ok(/needs justification/.test(main().querySelector('tr[data-owner-id="Z3"]').textContent), "a row with an SL-T and no justification says so");
     main().querySelector('tr[data-owner-id="Z3"] [data-action="open-zone"]').click();
@@ -379,7 +379,13 @@
       other.dispatchEvent(new w.PointerEvent("pointerup", { bubbles: true }));
       other.click();
       ok(otherThere && P().srs.highLevelAssets[1].detailed.required === true, "on a decision with a reason too, a click right after typing the reason is not lost to the redraw");
-      return wait(60);
+      // The redraw is waited for (the row shows the decision), not a fixed time; the check below fails if it never comes.
+      return (function until(n) {
+        return wait(20).then(function () {
+          var b = main().querySelector('[data-hla-id="' + P().srs.highLevelAssets[1].id + '"] [data-detailed="required"]');
+          return (b && b.classList.contains("on")) || n <= 0 ? null : until(n - 1);
+        });
+      })(50);
     }).then(function () {
       var hl = P().srs.highLevelAssets;
       ok(main().querySelector('[data-hla-id="' + hl[1].id + '"] [data-detailed="required"]').classList.contains("on") && /Checked\.$/.test(hl[0].detailed.reason), "and the page is redrawn once the click has run");

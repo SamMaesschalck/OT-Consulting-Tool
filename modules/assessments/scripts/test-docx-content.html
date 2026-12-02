@@ -214,8 +214,8 @@ window.docx = (function () {
       allText.indexOf("SR 7.1 Denial of service protection") === -1);
     // SR 1.2's base item is unmet, so it is a floor finding and sorts ahead of
     // SR 1.1, which is one level below target. Both are on the roadmap.
-    check("Roadmap leads with the floor finding", /P1   SR 1\.2/.test(allText));
-    check("Roadmap includes the assessed shortfall SR 1.1", /P\d+   SR 1\.1/.test(allText));
+    check("Roadmap leads with the floor finding", /P1\s+SR 1\.2/.test(allText));
+    check("Roadmap includes the assessed shortfall SR 1.1", /P\d+\s+SR 1\.1/.test(allText));
     // The single bare line "[Consultant to complete]" must NOT appear anywhere
     check("No bare '[Consultant to complete]' placeholder line",
       allText.indexOf("[Consultant to complete]") === -1);

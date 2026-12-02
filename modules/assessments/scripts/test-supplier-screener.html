@@ -153,7 +153,7 @@ window.docx = (function () {
           doc.sections.forEach(function (s) { walk(s.children); });
           var allText = paras.map(function (p) { return p.text; }).join("\n");
 
-          check("doc builds", true);
+          check("doc builds", !!doc && paras.length > 20, paras.length + " paragraphs");
           check("cover is the screener's own title", allText.indexOf("Supplier Cyber") !== -1 && allText.indexOf("Exposure Screener") !== -1 && allText.indexOf("General OT Security") === -1);
           check("exec summary uses supplier wording with the D grade", allText.indexOf("indicative supplier cyber exposure grade of D") !== -1);
           check("Where to go deeper section present with triggered routes", allText.indexOf("Where to go deeper") !== -1 && allText.indexOf("Secure development practice (graded F)") !== -1);

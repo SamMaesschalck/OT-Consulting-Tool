@@ -62,6 +62,8 @@ window.addEventListener("DOMContentLoaded", function () {
       // may ship further sibling assessments (posture also has a site-by-site
       // demo), and this page is about the prior-assessment wiring.
       var all = E.assessmentsFor(c.id);
+      // How many assessments this tour ships, for the re-entrancy check below.
+      c.shipped = all.length;
       ok(all.length >= 2, tag + "the demo file holds a prior and a current assessment",
          String(all.length));
       function byDate(d) {
@@ -75,7 +77,7 @@ window.addEventListener("DOMContentLoaded", function () {
       // Both are labelled, so the picker reads as a history rather than two
       // rows distinguished only by date.
       ok(older.label === m.prior.label, tag + "the archive is labelled", older.label);
-      ok(newer.label === "2026 reassessment", tag + "and this year's is the reassessment",
+      ok(newer.label === String(m.metadata.dateOfVisit).slice(0, 4) + " reassessment", tag + "and this year's is the reassessment",
          newer.label);
 
       ok(older.engagementMeta.dateOfVisit === m.prior.dateOfVisit,
@@ -195,11 +197,12 @@ window.addEventListener("DOMContentLoaded", function () {
     ok(threw === "", "seeding from an instrument-changed handler does not recurse", threw);
     // Each tour ships a fixed number of assessments; seeding through the event
     // must produce that number once, not a set per activation.
-    var EXPECTED = { "iec-62443-3-3": 2, "general-ot-posture": 4, "ncsc-caf": 2 };
+    // The number is the one a direct apply produced above, so a tour that
+    // gains a sibling assessment does not need this page edited.
     CASES.forEach(function (c) {
-      ok(E.assessmentsFor(c.id).length === EXPECTED[c.id],
+      ok(c.shipped >= 2 && E.assessmentsFor(c.id).length === c.shipped,
          c.what + ": seeding through the event does not multiply the assessments",
-         E.assessmentsFor(c.id).length + ", expected " + EXPECTED[c.id]);
+         E.assessmentsFor(c.id).length + ", expected " + c.shipped);
     });
   } catch (e) {
     ok(false, "threw: " + e.message + "\n" + (e.stack || ""));

@@ -136,11 +136,11 @@
 
     // ---- through the app: Load, the refusal of other schemas, and Save ----
     var before = RT.state.project;
-    ok(RT.loadProjectText(JSON.stringify({ schema: "spt-risk-project/0.4", suc: { name: "Later" }, zones: [], conduits: [] })) === false && RT.state.project === before, "Load refuses a schema it does not know (0.4)");
+    ok(RT.loadProjectText(JSON.stringify({ schema: "spt-risk-project/99.0", suc: { name: "Later" }, zones: [], conduits: [] })) === false && RT.state.project === before, "Load refuses a schema it does not know (99.0, which no release will write)");
     var KEY = RT.AUTOSAVE_KEY, old = null;
     try { old = w.localStorage.getItem(KEY); } catch (e) {}
     var bar0 = w.document.querySelector(".autosave-bar"); if (bar0) bar0.parentNode.removeChild(bar0);
-    try { w.localStorage.setItem(KEY, JSON.stringify({ savedOn: new Date().toISOString(), stage: "suc", project: { schema: "spt-risk-project/0.4", suc: { name: "Later build" }, srs: {}, zones: [], conduits: [] } })); } catch (e) {}
+    try { w.localStorage.setItem(KEY, JSON.stringify({ savedOn: new Date().toISOString(), stage: "suc", project: { schema: "spt-risk-project/99.0", suc: { name: "Later build" }, srs: {}, zones: [], conduits: [] } })); } catch (e) {}
     RT.offerRestore();
     ok(!w.document.querySelector(".autosave-bar"), "and the autosave restore does not offer one");
     try { if (old == null) w.localStorage.removeItem(KEY); else w.localStorage.setItem(KEY, old); } catch (e) {}

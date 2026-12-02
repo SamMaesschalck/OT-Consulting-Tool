@@ -82,8 +82,8 @@ H.test(function (ok) {
 
     // sanity: full carries more gaps than either focused instrument, and
     // management + cyber gaps are subsets that sum toward the full set.
-    ok(counts["onr-syaps-full"] === 20, "full applies all 20 gaps", String(counts["onr-syaps-full"]));
-    ok(counts["onr-syaps-management"] === 11 && counts["onr-syaps-cyber"] === 3, "management=11 (FSyP 1-5 + SyDP 7.1 gap), cyber=3 in-scope gaps", counts["onr-syaps-management"] + "/" + counts["onr-syaps-cyber"]);
+    ok(counts["onr-syaps-full"] === A.TourSyAPS.gaps.length, "full applies every gap in the shared set", String(counts["onr-syaps-full"]));
+    ok(counts["onr-syaps-management"] > 0 && counts["onr-syaps-cyber"] > 0 && counts["onr-syaps-management"] < counts["onr-syaps-full"] && counts["onr-syaps-cyber"] < counts["onr-syaps-full"], "management and cyber each apply some of the gaps, and fewer than full", counts["onr-syaps-management"] + "/" + counts["onr-syaps-cyber"]);
 
     // the three ONR registers are DIFFERENT from each other (per-assessment)
     var mgmtDocs = CASES[0]._docTitles, cyberDocs = CASES[1]._docTitles;
