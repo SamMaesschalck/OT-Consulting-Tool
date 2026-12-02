@@ -122,7 +122,8 @@ H.test(function (ok) {
     A.UI.go("caf-wizard");
     var wm = document.getElementById("main");
     ok(!!wm.querySelector(".wizard") && wm.querySelectorAll(".wizard-stepper .wizard-step").length === 3, "guided wizard renders with the 3 T/O/M objective steps");
-    ok(/Control\s+1\s+of\s+233/.test(wm.textContent), "wizard counter reads 'Control 1 of 233'", wm.querySelector(".wizard-topmeta") && wm.querySelector(".wizard-topmeta").textContent);
+    // It opens at the first control still to answer (test-wizard-resume.html).
+    ok(/Control\s+\d+\s+of\s+233/.test(wm.textContent), "wizard counter reads 'Control N of 233'", wm.querySelector(".wizard-topmeta") && wm.querySelector(".wizard-topmeta").textContent);
   } catch (e) {
     ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
   }

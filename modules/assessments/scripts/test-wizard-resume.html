@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><title>Guided wizards open where the work is</title></head>
+<body>
+<pre id="out">running</pre>
+<!--
+  Where a guided wizard opens (ui.js, "where a guided wizard opens"):
+  - back from the report or another page: the question that was on screen;
+  - opened fresh (a reload, a file loaded): the first question still to
+    answer, or the first question when every one is answered;
+  - Unknown and N/A count as answered;
+  - "Next unanswered" jumps forward over answered questions, carries on from
+    the start, and is disabled when nothing else is left;
+  - places are kept per assessment.
+  Every one of the eight wizards is checked for the basics; NCSC CAF is
+  checked in depth.
+-->
+<script src="harness.js"></script>
+<script>H.app(); H.dom();</script>
+<script>
+H.test(function (ok) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine;
+  var main, side;
+
+  function pos() {
+    var s = main.querySelector(".wizard-topmeta strong");
+    return s ? parseInt(s.textContent, 10) : -1;
+  }
+  function btnByText(root, rx) {
+    return Array.prototype.filter.call(root.querySelectorAll("button"), function (b) { return rx.test((b.textContent || "").trim()); })[0];
+  }
+  function nextOpen() { return main.querySelector(".wizard-footbar .wizard-next-open"); }
+  function guided() {
+    return Array.prototype.filter.call(side.querySelectorAll(".nav-item"), function (n) { return /Guided wizard/.test(n.textContent); })[0];
+  }
+  function fresh(id) {
+    E.newProject();
+    A.UI.__forgetWizardPlaces();
+    E.activateInstrument(id);
+  }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main"); side = document.getElementById("sidebar");
+
+    // ---- every wizard: the basics ------------------------------------------
+    var CASES = [
+      { id: "ncsc-caf", view: "caf-wizard" },
+      { id: "nis2-assessment", view: "nis2-wizard" },
+      { id: "iec-62443-2-1-2010", view: "csms-wizard" },
+      { id: "iec-62443-2-1-2024", view: "ml-wizard" },
+      { id: "iec-62443-3-3", view: "sl-wizard" },
+      { id: "risk-appetite", view: "ra-wizard" },
+      { id: "eu-cra", view: "cra-wizard" },
+      { id: "general-ot-posture", view: "wizard" }
+    ];
+    CASES.forEach(function (c) {
+      fresh(c.id);
+      A.UI.go(c.view);
+      ok(pos() === 1, c.id + ": a new assessment opens at the first question", "at " + pos());
+      var b = nextOpen();
+      ok(b && !b.disabled, c.id + ": Next unanswered is offered");
+      if (b) b.click();
+      ok(pos() === 2, c.id + ": and moves to the next question still to answer", "at " + pos());
+      var nx = btnByText(main.querySelector(".wizard-footbar"), /^Next/);
+      if (nx) nx.click();
+      ok(pos() === 3, c.id + ": Next moves on as before", "at " + pos());
+      A.UI.go("report");
+      var g = guided();
+      ok(!!g, c.id + ": the sidebar has its Guided wizard entry");
+      if (g) g.click();
+      ok(pos() === 3, c.id + ": back from the report, it shows the question that was on screen", "at " + pos());
+      A.UI.go(c.view);
+      ok(pos() === 3, c.id + ": and so does opening the page again", "at " + pos());
+      A.UI.__forgetWizardPlaces();
+      A.UI.go(c.view);
+      ok(pos() === 1, c.id + ": after a reload it opens at the first question still to answer", "at " + pos());
+    });
+
+    // ---- NCSC CAF in depth --------------------------------------------------
+    fresh("ncsc-caf");
+    var tid = E.state.activeTargetId, ids = [];
+    var principles = E.getCAFPrinciples();
+    E.getCAFObjectives().forEach(function (o) {
+      principles.filter(function (p) { return p.objectiveId === o.id; }).forEach(function (p) {
+        E.getCAFOutcomesByPrinciple(p.id).forEach(function (x) { ids.push(x.id); });
+      });
+    });
+    var N = ids.length;
+    ok(N > 10, "CAF: the outcomes are listed in the wizard's order (" + N + ")");
+    function set(i, st) { E.setResponse(tid, ids[i], st === "na" ? { applicable: false, state: "na" } : { applicable: true, state: st }); }
+    set(0, "achieved"); set(1, "achieved"); set(2, "not");
+    set(3, "unknown"); set(4, "na"); set(6, "partially");
+    E.setResponse(tid, ids[5], { evidence: "Seen the policy" });   // evidence alone is not an answer
+
+    A.UI.go("caf-wizard");
+    ok(pos() === 6, "CAF: it opens at the first outcome still to answer; Unknown and N/A count as answered, evidence alone does not", "at " + pos());
+    nextOpen().click();
+    ok(pos() === 8, "CAF: Next unanswered skips an answered outcome", "at " + pos());
+
+    // Everything after this one answered: Next unanswered carries on from the start.
+    for (var i = 8; i < N; i++) set(i, "achieved");
+    A.UI.go("caf-wizard");
+    ok(pos() === 8, "CAF: answering elsewhere leaves the wizard where it was", "at " + pos());
+    nextOpen().click();
+    ok(pos() === 6, "CAF: Next unanswered carries on from the start", "at " + pos());
+
+    // Only the outcome on screen is left: nothing else to go to.
+    set(7, "achieved");
+    A.UI.go("caf-wizard");
+    var b2 = nextOpen();
+    ok(pos() === 6 && b2 && b2.disabled && /Nothing else to answer/.test(b2.title), "CAF: with nothing else left, Next unanswered is disabled and says why", b2 && b2.title);
+
+    // Everything answered: a fresh open starts at the top.
+    set(5, "achieved");
+    A.UI.__forgetWizardPlaces();
+    A.UI.go("caf-wizard");
+    ok(pos() === 1, "CAF: with every outcome answered, it opens at the first", "at " + pos());
+
+    // Stepping through the objectives still works and is kept.
+    var steps = main.querySelectorAll(".wizard-stepper .wizard-step");
+    steps[steps.length - 1].click();
+    var atLastObjective = pos();
+    ok(atLastObjective > 1, "CAF: the objective steps still jump", "at " + atLastObjective);
+
+    // ---- one place per assessment ------------------------------------------
+    E.activateInstrument("nis2-assessment");
+    A.UI.go("nis2-wizard");
+    var nb = btnByText(main.querySelector(".wizard-footbar"), /^Next/);
+    nb.click(); nb = btnByText(main.querySelector(".wizard-footbar"), /^Next/); nb.click();
+    ok(pos() === 3, "NIS2 in the same file: its own place", "at " + pos());
+    E.activateInstrument("ncsc-caf");
+    A.UI.go("report");
+    guided().click();
+    ok(pos() === atLastObjective, "back on the CAF: where it was left", "at " + pos());
+    E.activateInstrument("nis2-assessment");
+    A.UI.go("report");
+    guided().click();
+    ok(pos() === 3, "and back on NIS2: where that was left", "at " + pos());
+
+    // ---- the CRA keeps a place per track -----------------------------------
+    fresh("eu-cra");
+    A.UI.go("cra-wizard");
+    btnByText(main.querySelector(".wizard-footbar"), /^Next/).click();
+    ok(pos() === 2, "CRA organisation track: moved on", "at " + pos());
+    btnByText(main, /^By /).click();
+    ok(pos() === 1, "CRA product track: starts at its own first question", "at " + pos());
+    btnByText(main, /^Organisation-wide$/).click();
+    ok(pos() === 2, "and the organisation track is where it was left", "at " + pos());
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+  }
+});
+</script>
+</body></html>

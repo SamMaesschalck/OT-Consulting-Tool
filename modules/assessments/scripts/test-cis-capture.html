@@ -154,7 +154,8 @@ H.test(function (ok) {
     A.UI.go("caf-wizard");
     var wm = document.getElementById("main");
     ok(!!wm.querySelector(".wizard"), "guided wizard renders for CIS");
-    ok(/1\s+of\s+153/.test(wm.textContent), "wizard counter counts to 153 safeguards", wm.querySelector(".wizard-topmeta") && wm.querySelector(".wizard-topmeta").textContent);
+    // It opens at the first safeguard still to answer (test-wizard-resume.html).
+    ok(/\d+\s+of\s+153/.test(wm.textContent), "wizard counter counts to 153 safeguards", wm.querySelector(".wizard-topmeta") && wm.querySelector(".wizard-topmeta").textContent);
   } catch (e) {
     ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
   }

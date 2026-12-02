@@ -512,13 +512,17 @@ window.addEventListener("DOMContentLoaded", function () {
     E.setActiveTarget(z1);
     A.UI.go("fr", "FR1");
     var listHasLink = !!document.getElementById("main").querySelector(".sl-link-toggle");
+    // The same requirement as the list's first: the wizard opens at the first
+    // unanswered one, so step to FR1's start as a consultant would.
     A.UI.go("sl-wizard");
+    document.getElementById("main").querySelector(".wizard-stepper .wizard-step").click();
     var wizHasLink = !!document.getElementById("main").querySelector(".sl-link-toggle");
     ok(listHasLink && wizHasLink === listHasLink,
        "the guided wizard offers the same link control as the list view",
        "list=" + listHasLink + " wizard=" + wizHasLink);
     E.setActiveTarget(SH);
     A.UI.go("sl-wizard");
+    document.getElementById("main").querySelector(".wizard-stepper .wizard-step").click();
     ok(!!document.getElementById("main").querySelector(".sl-coverage-toggle"),
        "and the reach control when standing on the shared layer");
     ok(!!document.getElementById("main").querySelector(".site-tab-shared"),

@@ -725,7 +725,8 @@ window.App.UI = (function () {
   // Returns the error, or null when the file loaded.
   function loadIntoSession(data) {
     var keep = { view: view, viewFR: viewFR, collapsed: instrumentSectionCollapsed, dirty: dirtySinceSave };
-    try { E.loadProjectFile(data); return null; }
+    // A loaded file opens each wizard at its first unanswered question.
+    try { E.loadProjectFile(data); forgetWizardPlaces(); return null; }
     catch (e) {
       view = keep.view; viewFR = keep.viewFR; instrumentSectionCollapsed = keep.collapsed;
       dirtySinceSave = keep.dirty; updateSaveButton();
@@ -831,6 +832,7 @@ window.App.UI = (function () {
       sessionId = newSessionId();
       closeRestoreBar();
       E.newProject();
+      forgetWizardPlaces();
       // A new project has no assessment yet, so drop the selection and land on
       // the picker rather than silently inheriting whatever was open before.
       E.clearInstrument();
@@ -1783,7 +1785,7 @@ window.App.UI = (function () {
     s.appendChild(h("div", {
       class: "nav-item" + (view === "ra-wizard" ? " active" : ""),
       title: "One item per page",
-      onClick: function () { enterRiskAppetiteWizard(view === "ra-wizard" ? raWizardIdx : 0); }
+      onClick: function () { enterRiskAppetiteWizard(); }
     }, [
       h("span", { class: "nav-slim", "aria-hidden": "true", text: "GW" }),
       h("span", { class: "nav-label" }, ["Guided wizard"]),
@@ -1827,7 +1829,7 @@ window.App.UI = (function () {
     s.appendChild(h("div", { class: "nav-section-title", text: "Foundational requirements" }));
     s.appendChild(h("div", {
       class: "nav-item" + (view === "sl-wizard" ? " active" : ""),
-      onClick: function () { enterSLWizard(view === "sl-wizard" ? slWizardIdx : 0); }
+      onClick: function () { enterSLWizard(); }
     }, [ h("span", null, ["Guided wizard"]), h("span", { class: "badge", text: "1 / page" }) ]));
     var scored = E.scoreActiveTarget();
     var onSharedNav = E.isSharedScope(E.state.activeTargetId);
@@ -1884,7 +1886,7 @@ window.App.UI = (function () {
     // titled sections either side of the picker.
     s.appendChild(h("div", {
       class: "nav-item" + (view === "caf-wizard" ? " active" : ""),
-      onClick: function () { enterCAFWizard(view === "caf-wizard" ? cafWizardIdx : 0); }
+      onClick: function () { enterCAFWizard(); }
     }, [
       h("span", null, ["Guided wizard"]),
       h("span", { class: "badge", text: "1 / page" })
@@ -2029,7 +2031,7 @@ window.App.UI = (function () {
     // as the list view below (shared assessment).
     s.appendChild(h("div", {
       class: "nav-item" + (view === "wizard" ? " active" : ""),
-      onClick: function () { enterWizard(0); }
+      onClick: function () { enterWizard(); }
     }, [
       h("span", null, ["Guided wizard"]),
       h("span", { class: "badge", text: "1 / page" })
@@ -3160,7 +3162,7 @@ window.App.UI = (function () {
     s.appendChild(h("div", { class: "nav-section-title", text: cap(window.App.Report.mlNoun(E.state.instrument, "elementNounPlural")) }));
     s.appendChild(h("div", {
       class: "nav-item" + (view === "ml-wizard" ? " active" : ""),
-      onClick: function () { enterMLWizard(view === "ml-wizard" ? mlWizardIdx : 0); }
+      onClick: function () { enterMLWizard(); }
     }, [ h("span", null, ["Guided wizard"]), h("span", { class: "badge", text: "1 / page" }) ]));
     var elements = E.getMLElements();
     elements.forEach(function (el) {
@@ -3511,7 +3513,7 @@ window.App.UI = (function () {
     // as the per-area list view (shared assessment).
     s.appendChild(h("div", {
       class: "nav-item" + (view === "nis2-wizard" ? " active" : ""),
-      onClick: function () { enterNIS2Wizard(0); }
+      onClick: function () { enterNIS2Wizard(); }
     }, [
       h("span", null, ["Guided wizard"]),
       h("span", { class: "badge", text: "1 / page" })
@@ -3892,8 +3894,7 @@ window.App.UI = (function () {
     return out;
   }
   function enterNIS2Wizard(idx) {
-    var items = nis2WizardItems();
-    nis2WizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, items.length - 1)));
+    wizardEntry("nis2", idx, function (i) { nis2WizardIdx = i; });
     view = "nis2-wizard"; viewFR = null;
     render();
   }
@@ -3975,8 +3976,8 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = nis2WizardItems();
     if (items.length === 0) { refs.main.appendChild(h("p", { class: "muted", text: "No obligations to capture." })); return; }
-    if (nis2WizardIdx > items.length - 1) nis2WizardIdx = items.length - 1;
-    if (nis2WizardIdx < 0) nis2WizardIdx = 0;
+    var done = function (it) { return answeredOnActiveTarget(it.id); };
+    nis2WizardIdx = wizardPlaceIdx("nis2", items, nis2WizardIdx, function (it) { return it.id; }, done);
     var item = items[nis2WizardIdx];
     var cats = E.getNIS2Categories();
     var cat = cats.filter(function (c) { return c.id === item.categoryId; })[0] || { id: "", name: "" };
@@ -4020,9 +4021,68 @@ window.App.UI = (function () {
       h("div", { class: "spacer" }, []),
       prev,
       h("button", { class: "btn", onClick: function () { go("report"); }, text: "Jump to report" }),
+      wizardNextUnansweredBtn(items, nis2WizardIdx, done, function (j) { nis2WizardIdx = j; renderNIS2WizardPage(); }),
       next
     ]));
     refs.main.appendChild(wrap);
+  }
+
+  // ---- where a guided wizard opens -----------------------------------------
+  // Back from the report or another page, a wizard shows the question that was
+  // on screen. Opened fresh (after a reload or a file load, or on an assessment
+  // not yet visited this session) it starts at the first question still to
+  // answer, or at the first question when every one is answered. Unknown and
+  // N/A count as answered: both are a decision. Places are kept per assessment
+  // and per wizard (the CRA's two tracks separately), for the session only;
+  // they follow from the answers, so the project file carries nothing new.
+  // Switching zone or site keeps the question on screen, as before, so zones
+  // can be compared question by question.
+  var wizardPlaces = {}, wizardShown = {};
+  function wizardPlaceKey(kind) { return (E.state.activeAssessmentId || "") + "|" + kind; }
+  function forgetWizardPlaces() { wizardPlaces = {}; wizardShown = {}; }
+  // A response that records an answer, whatever the family: a state (Unknown
+  // and N/A included), a maturity level, a band, an SL item, or not applicable.
+  function responseAnswered(r) {
+    r = r || {};
+    function has(v) { return v != null && v !== ""; }
+    return r.applicable === false || has(r.state) || has(r.ml) || has(r.band) || r.unknown === true ||
+      r.notEstablished === true || !!(r.components && Object.keys(r.components).length);
+  }
+  function answeredOnActiveTarget(id) { return responseAnswered(E.findResponse(E.state.activeTargetId, id)); }
+  function firstUnansweredIdx(items, isDone) {
+    for (var i = 0; i < items.length; i++) if (!isDone(items[i])) return i;
+    return 0;
+  }
+  // The next question still to answer after `idx`, carrying on from the start;
+  // -1 when there is none.
+  function nextUnansweredIdx(items, idx, isDone) {
+    for (var k = 1; k < items.length; k++) { var j = (idx + k) % items.length; if (!isDone(items[j])) return j; }
+    return -1;
+  }
+  // The question to show. While the wizard is in use, the one it was moved
+  // to; opened afresh, the one kept for this assessment, else the first
+  // unanswered. Every render keeps the place it shows.
+  function wizardPlaceIdx(kind, items, idx, idOf, isDone) {
+    var key = wizardPlaceKey(kind), i = -1;
+    if (wizardShown[kind] === key && idx >= 0 && idx < items.length) i = idx;
+    if (i < 0 && wizardPlaces[key] != null) {
+      for (var j = 0; j < items.length; j++) if (idOf(items[j]) === wizardPlaces[key]) { i = j; break; }
+    }
+    if (i < 0) i = firstUnansweredIdx(items, isDone);
+    wizardShown[kind] = key;
+    wizardPlaces[key] = idOf(items[i]);
+    return i;
+  }
+  // Opening a wizard: at the question asked for, or where it was left.
+  function wizardEntry(kind, idx, setIdx) {
+    if (typeof idx === "number") { setIdx(Math.max(0, idx)); wizardShown[kind] = wizardPlaceKey(kind); }
+    else wizardShown[kind] = null;
+  }
+  function wizardNextUnansweredBtn(items, idx, isDone, onNav) {
+    var j = nextUnansweredIdx(items, idx, isDone);
+    var b = h("button", { class: "btn wizard-next-open", onClick: function () { if (j >= 0) onNav(j); }, text: "Next unanswered" });
+    if (j < 0) { b.setAttribute("disabled", ""); b.title = "Nothing else to answer"; }
+    return b;
   }
 
   // ---- shared guided-wizard chrome ---------------------------------------
@@ -4047,7 +4107,7 @@ window.App.UI = (function () {
   }
   // cfg: { items, idx, unitNoun, groups:[{id,name,label}], curGroupIdx,
   //        groupOf(item)->{id,name,label}, answerFn(item), contextFn(item),
-  //        onNav(i), onJump(groupId), onList(groupId) }
+  //        onNav(i), onJump(groupId), onList(groupId), isDone(item) }
   function wizardShell(cfg) {
     var items = cfg.items, idx = cfg.idx, total = items.length, item = items[idx];
     var atStart = idx === 0, atEnd = idx >= total - 1;
@@ -4081,6 +4141,7 @@ window.App.UI = (function () {
       h("div", { class: "spacer" }, []),
       prev,
       h("button", { class: "btn", onClick: function () { go("report"); }, text: "Jump to report" }),
+      wizardNextUnansweredBtn(items, idx, cfg.isDone, cfg.onNav),
       next
     ]));
     return wrap;
@@ -4109,7 +4170,18 @@ window.App.UI = (function () {
     ((E.state.taxonomy && E.state.taxonomy.frs) || []).forEach(function (fr) { out = out.concat(E.getRequirementsByFR(fr.id)); });
     return out;
   }
-  function enterSLWizard(idx) { var items = slWizardItems(); slWizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, items.length - 1))); view = "sl-wizard"; viewFR = null; render(); }
+  function enterSLWizard(idx) { wizardEntry("sl", idx, function (i) { slWizardIdx = i; }); view = "sl-wizard"; viewFR = null; render(); }
+  // From the scorer, so an answer this zone takes from the system-wide one
+  // counts: answered when anything is recorded for it, or when there is
+  // nothing to record at this zone's target level.
+  function slWizardDone() {
+    var scored = E.scoreActiveTarget(), byId = {};
+    ((scored && scored.perFR) || []).forEach(function (f) { (f.reqs || []).forEach(function (r) { byId[r.requirementId] = r; }); });
+    return function (req) {
+      var sr = byId[req.id];
+      return !sr || !sr.scopedCount || !sr.countedCount || sr.unassessedCount < sr.countedCount;
+    };
+  }
   function slScoredReq(req) {
     var scored = E.scoreActiveTarget();
     var frRes = (scored && scored.perFR && scored.perFR.filter(function (f) { return f.frId === req.frId; })[0]) || null;
@@ -4232,11 +4304,12 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = slWizardItems();
     if (!items.length) { refs.main.appendChild(h("p", { class: "muted", text: "No requirements to capture." })); return; }
-    slWizardIdx = Math.max(0, Math.min(slWizardIdx, items.length - 1));
+    var done = slWizardDone();
+    slWizardIdx = wizardPlaceIdx("sl", items, slWizardIdx, function (r) { return r.id; }, done);
     var frs = ((E.state.taxonomy && E.state.taxonomy.frs) || []).map(function (f) { return { id: f.id, name: f.name, label: f.id }; });
     var item = items[slWizardIdx];
     refs.main.appendChild(wizardShell({
-      items: items, idx: slWizardIdx, unitNoun: "Requirement",
+      items: items, idx: slWizardIdx, unitNoun: "Requirement", isDone: done,
       groups: frs, curGroupIdx: frs.map(function (f) { return f.id; }).indexOf(item.frId),
       groupOf: function (it) { return frs.filter(function (f) { return f.id === it.frId; })[0] || { id: it.frId, name: "" }; },
       answerFn: slWizardAnswer, contextFn: slWizardContext,
@@ -4257,7 +4330,7 @@ window.App.UI = (function () {
     });
     return out;
   }
-  function enterMLWizard(idx) { var items = mlWizardItems(); mlWizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, items.length - 1))); view = "ml-wizard"; viewFR = null; render(); }
+  function enterMLWizard(idx) { wizardEntry("ml", idx, function (i) { mlWizardIdx = i; }); view = "ml-wizard"; viewFR = null; render(); }
   function mlScaleLabel(val) {
     var scale = E.getMLAchievedScale();
     var all = (scale.ordered || []).concat(scale.nonScoring || []);
@@ -4298,11 +4371,12 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = mlWizardItems();
     if (!items.length) { refs.main.appendChild(h("p", { class: "muted", text: "No requirements to capture." })); return; }
-    mlWizardIdx = Math.max(0, Math.min(mlWizardIdx, items.length - 1));
+    var done = function (r) { return answeredOnActiveTarget(r.id); };
+    mlWizardIdx = wizardPlaceIdx("ml", items, mlWizardIdx, function (r) { return r.id; }, done);
     var els = E.getMLElements().map(function (e) { return { id: e.id, name: e.name, label: e.id }; });
     var item = items[mlWizardIdx];
     refs.main.appendChild(wizardShell({
-      items: items, idx: mlWizardIdx, unitNoun: "Requirement",
+      items: items, idx: mlWizardIdx, unitNoun: "Requirement", isDone: done,
       groups: els, curGroupIdx: els.map(function (e) { return e.id; }).indexOf(item.elementId),
       groupOf: function (it) { return els.filter(function (e) { return e.id === it.elementId; })[0] || { id: it.elementId, name: "" }; },
       answerFn: mlWizardAnswer, contextFn: mlWizardContext,
@@ -4319,7 +4393,7 @@ window.App.UI = (function () {
     E.getCSMSCategories().forEach(function (c) { out = out.concat(E.getCSMSElementsByCategory(c.id)); });
     return out;
   }
-  function enterCSMSWizard(idx) { var items = csmsWizardItems(); csmsWizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, items.length - 1))); view = "csms-wizard"; viewFR = null; render(); }
+  function enterCSMSWizard(idx) { wizardEntry("csms", idx, function (i) { csmsWizardIdx = i; }); view = "csms-wizard"; viewFR = null; render(); }
   function csmsWizardAnswer(el) {
     var tid = E.state.activeTargetId;
     var resp = E.findResponse(tid, el.id) || { state: null, applicable: true, evidence: "", notes: "" };
@@ -4364,11 +4438,12 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = csmsWizardItems();
     if (!items.length) { refs.main.appendChild(h("p", { class: "muted", text: "No elements to capture." })); return; }
-    csmsWizardIdx = Math.max(0, Math.min(csmsWizardIdx, items.length - 1));
+    var done = function (el) { return answeredOnActiveTarget(el.id); };
+    csmsWizardIdx = wizardPlaceIdx("csms", items, csmsWizardIdx, function (el) { return el.id; }, done);
     var cats = E.getCSMSCategories().map(function (c) { return { id: c.id, name: c.name, label: c.id.replace(/^CAT-/, "") }; });
     var item = items[csmsWizardIdx];
     refs.main.appendChild(wizardShell({
-      items: items, idx: csmsWizardIdx, unitNoun: "Element",
+      items: items, idx: csmsWizardIdx, unitNoun: "Element", isDone: done,
       groups: cats, curGroupIdx: cats.map(function (c) { return c.id; }).indexOf(item.categoryId),
       groupOf: function (it) { return cats.filter(function (c) { return c.id === it.categoryId; })[0] || { id: it.categoryId, name: "" }; },
       answerFn: csmsWizardAnswer, contextFn: csmsWizardContext,
@@ -4415,7 +4490,7 @@ window.App.UI = (function () {
     s.appendChild(h("div", { class: "nav-section-title", text: "CSMS categories" }));
     s.appendChild(h("div", {
       class: "nav-item" + (view === "csms-wizard" ? " active" : ""),
-      onClick: function () { enterCSMSWizard(view === "csms-wizard" ? csmsWizardIdx : 0); }
+      onClick: function () { enterCSMSWizard(); }
     }, [ h("span", null, ["Guided wizard"]), h("span", { class: "badge", text: "1 / page" }) ]));
     E.getCSMSCategories().forEach(function (c) {
       var cRes = scored ? scored.byCategory.filter(function (x) { return x.categoryId === c.id; })[0] : null;
@@ -4746,13 +4821,14 @@ window.App.UI = (function () {
       refs.main.appendChild(h("p", { class: "muted", text: "No items to capture." }));
       return;
     }
-    raWizardIdx = Math.max(0, Math.min(raWizardIdx, items.length - 1));
+    var done = function (it) { return answeredOnActiveTarget(it.id); };
+    raWizardIdx = wizardPlaceIdx("ra", items, raWizardIdx, function (it) { return it.id; }, done);
     var secs = E.getRiskAppetiteSections().map(function (s) {
       return { id: s.id, name: s.name, label: s.id };
     });
     var item = items[raWizardIdx];
     refs.main.appendChild(wizardShell({
-      items: items, idx: raWizardIdx, unitNoun: "Item",
+      items: items, idx: raWizardIdx, unitNoun: "Item", isDone: done,
       groups: secs,
       curGroupIdx: secs.map(function (s) { return s.id; }).indexOf(item.sectionId),
       groupOf: function (it) { return raSectionOf(it); },
@@ -4768,7 +4844,7 @@ window.App.UI = (function () {
     }));
   }
   function enterRiskAppetiteWizard(i) {
-    raWizardIdx = i || 0;
+    wizardEntry("ra", i, function (n) { raWizardIdx = n; });
     go("ra-wizard");
   }
 
@@ -5408,7 +5484,7 @@ window.App.UI = (function () {
     s.appendChild(h("div", { class: "nav-section-title", text: navName + " assessment" }));
     s.appendChild(h("div", {
       class: "nav-item" + (view === "cra-wizard" ? " active" : ""),
-      onClick: function () { enterCRAWizard(craWizMode, 0); }
+      onClick: function () { enterCRAWizard(craWizMode); }
     }, [
       h("span", null, ["Guided wizard"]),
       h("span", { class: "badge", text: "1 / page" })
@@ -5632,8 +5708,8 @@ window.App.UI = (function () {
 
   function enterCRAWizard(mode, idx) {
     craWizMode = (mode === "product") ? "product" : "org";
-    var track = craWizardTrack(craWizMode);
-    craWizIdx = Math.max(0, Math.min(idx || 0, Math.max(0, track.items.length - 1)));
+    // Each track keeps its own place.
+    wizardEntry("cra-" + craWizMode, idx, function (i) { craWizIdx = i; });
     view = "cra-wizard"; viewFR = null;
     render();
   }
@@ -5726,8 +5802,8 @@ window.App.UI = (function () {
       h("div", { class: "card-b", style: "padding:12px 14px;" }, [
         h("div", { class: "muted", style: "font-size:13px; font-weight:600; margin-bottom:8px;", text: "What are you assessing?" }),
         h("div", { class: "btn-row" }, [
-          h("button", { class: "btn" + (craWizMode === "org" ? " primary" : ""), onClick: function () { enterCRAWizard("org", 0); }, text: "Organisation-wide" }),
-          h("button", { class: "btn" + (craWizMode === "product" ? " primary" : ""), onClick: function () { enterCRAWizard("product", 0); }, text: "By " + d.noun })
+          h("button", { class: "btn" + (craWizMode === "org" ? " primary" : ""), onClick: function () { enterCRAWizard("org"); }, text: "Organisation-wide" }),
+          h("button", { class: "btn" + (craWizMode === "product" ? " primary" : ""), onClick: function () { enterCRAWizard("product"); }, text: "By " + d.noun })
         ]),
         h("div", { class: "muted", style: "font-size:12.5px; margin-top:8px;", text: craWizMode === "org" ? d.wizardOrgNote : d.wizardProductNote })
       ])
@@ -5747,8 +5823,8 @@ window.App.UI = (function () {
       refs.main.appendChild(h("p", { class: "muted", text: "No requirements in this track." }));
       return;
     }
-    if (craWizIdx > track.items.length - 1) craWizIdx = track.items.length - 1;
-    if (craWizIdx < 0) craWizIdx = 0;
+    var done = function (it) { return answeredOnActiveTarget(it.id); };
+    craWizIdx = wizardPlaceIdx("cra-" + craWizMode, track.items, craWizIdx, function (it) { return it.id; }, done);
     var item = track.items[craWizIdx];
     var total = track.items.length;
     var atStart = craWizIdx === 0, atEnd = craWizIdx >= total - 1;
@@ -5792,7 +5868,7 @@ window.App.UI = (function () {
     var nextLabel = atEnd ? (craWizMode === "org" ? "Assess " + d.noun + "s ›" : "Finish ›") : "Next ›";
     var next = h("button", { class: "btn primary", onClick: function () {
       if (!atEnd) { craWizIdx += 1; renderCRAWizardPage(); return; }
-      if (craWizMode === "org") { enterCRAWizard("product", 0); return; }
+      if (craWizMode === "org") { enterCRAWizard("product"); return; }
       go("report");
     }, text: nextLabel });
 
@@ -5802,6 +5878,7 @@ window.App.UI = (function () {
       h("div", { class: "spacer" }, []),
       prev,
       h("button", { class: "btn", onClick: function () { go("report"); }, text: "Jump to report" }),
+      wizardNextUnansweredBtn(track.items, craWizIdx, done, function (j) { craWizIdx = j; renderCRAWizardPage(); }),
       next
     ];
     wrap.appendChild(h("div", { class: "wizard-footbar" }, footKids));
@@ -7360,8 +7437,7 @@ window.App.UI = (function () {
     return out;
   }
   function enterCAFWizard(idx) {
-    var items = cafWizardItems();
-    cafWizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, items.length - 1)));
+    wizardEntry("caf", idx, function (i) { cafWizardIdx = i; });
     view = "caf-wizard"; viewFR = null;
     render();
   }
@@ -7490,8 +7566,8 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var items = cafWizardItems();
     if (items.length === 0) { refs.main.appendChild(h("p", { class: "muted", text: "No outcomes to capture." })); return; }
-    if (cafWizardIdx > items.length - 1) cafWizardIdx = items.length - 1;
-    if (cafWizardIdx < 0) cafWizardIdx = 0;
+    var done = function (it) { return answeredOnActiveTarget(it.outcome.id); };
+    cafWizardIdx = wizardPlaceIdx("caf", items, cafWizardIdx, function (it) { return it.outcome.id; }, done);
     var item = items[cafWizardIdx];
     var objs = E.getCAFObjectives();
     var curObjIdx = objs.map(function (o) { return o.id; }).indexOf(item.objectiveId);
@@ -7537,6 +7613,7 @@ window.App.UI = (function () {
       h("div", { class: "spacer" }, []),
       prev,
       h("button", { class: "btn", onClick: function () { go("report"); }, text: "Jump to report" }),
+      wizardNextUnansweredBtn(items, cafWizardIdx, done, function (j) { cafWizardIdx = j; renderCAFWizardPage(); }),
       next
     ]));
     refs.main.appendChild(wrap);
@@ -7842,8 +7919,7 @@ window.App.UI = (function () {
     return qs;
   }
   function enterWizard(idx) {
-    var qs = wizardQuestions();
-    wizardIdx = Math.max(0, Math.min(idx || 0, Math.max(0, qs.length - 1)));
+    wizardEntry("posture", idx, function (i) { wizardIdx = i; });
     view = "wizard"; viewFR = null;
     render();
   }
@@ -7923,13 +7999,17 @@ window.App.UI = (function () {
     refs.main.innerHTML = "";
     var qs = wizardQuestions();
     if (qs.length === 0) { refs.main.appendChild(h("p", { class: "muted", text: "No questions to capture." })); return; }
-    if (wizardIdx > qs.length - 1) wizardIdx = qs.length - 1;
-    if (wizardIdx < 0) wizardIdx = 0;
+    var scored = E.scoreActiveTarget();
+    // A context-only question has nothing to answer, so it is never the one
+    // left to do.
+    var byDomain = {};
+    (scored.perDomain || []).forEach(function (x) { byDomain[x.domainId] = x; });
+    var done = function (x) { return !x.scored || questionStateInfo(x, byDomain[x.domainId] || { questions: [] }).answered; };
+    wizardIdx = wizardPlaceIdx("posture", qs, wizardIdx, function (x) { return x.id; }, done);
     var q = qs[wizardIdx];
     var domains = E.getDomains();
     var domain = domains.filter(function (d) { return d.id === q.domainId; })[0] || { id: "", name: "" };
     var curDomainIdx = domains.map(function (d) { return d.id; }).indexOf(q.domainId);
-    var scored = E.scoreActiveTarget();
     var dRes = scored.perDomain.filter(function (x) { return x.domainId === q.domainId; })[0] || { questions: [] };
     var total = qs.length;
     var atStart = wizardIdx === 0;
@@ -7985,6 +8065,7 @@ window.App.UI = (function () {
       h("div", { class: "spacer" }, []),
       prev,
       h("button", { class: "btn", onClick: function () { go("report"); }, text: "Jump to report" }),
+      wizardNextUnansweredBtn(qs, wizardIdx, done, function (j) { wizardIdx = j; renderWizardPage(); }),
       next
     ]));
 
@@ -10390,6 +10471,8 @@ window.App.UI = (function () {
     // Exposed for the regression suite: the warning a project from a newer
     // release gets on load.
     __newerFileWarning: newerFileWarning,
+    // Test seam: what a reload does to the wizards' places.
+    __forgetWizardPlaces: forgetWizardPlaces,
     // Exposed for the regression suite: the export-scope filter decides what
     // reaches a report, and it has to keep the shared layer.
     __filteredEngagementFor: filteredEngagementFor,

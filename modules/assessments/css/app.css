@@ -2157,6 +2157,14 @@ tr.plan-row:focus { outline: 2px solid var(--brand-blue); outline-offset: -2px; 
 }
 .wizard-footbar .spacer { flex: 1; }
 .wizard-footmeta { font-size: 13px; color: var(--text-muted); }
+/* Five buttons in a narrow window: the labels stay on one line, the section
+   name gives way (ellipsis), and only then does the bar wrap. */
+.wizard-footbar { flex-wrap: wrap; }
+.wizard-footbar .btn { white-space: nowrap; }
+.wizard-footbar .wizard-footmeta { min-width: 0; flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wizard-footbar .wizard-footmeta + .spacer { flex: 0 0 0; }   /* the name fills the gap itself */
+/* Disabled, it still shows why on hover (a disabled button takes no click). */
+.wizard-footbar .wizard-next-open[disabled] { pointer-events: auto; }
 
 .btn.disabled, .btn[disabled] { opacity: 0.45; cursor: default; pointer-events: none; }
 

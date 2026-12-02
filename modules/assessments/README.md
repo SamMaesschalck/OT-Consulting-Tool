@@ -56,7 +56,15 @@ Editing the hash re-lands without a reload.
 
 **Capture.** Every family has both a list view (a whole group on one page) and a
 Guided wizard (one item per page, for interview-led work); answers flow both
-ways. `Ctrl+K` finds any requirement by code or keyword and scrolls to it.
+ways. A wizard opens where the work is: back from the report or another page,
+on the question that was on screen; opened fresh (after a reload or a file
+load), on the first question still to answer, or the first question when all
+are answered. Unknown and N/A count as answered. "Next unanswered" jumps
+forward over answered questions and carries on from the start. Places are kept
+per assessment and per wizard (the CRA's tracks separately) for the session
+only, so the project file is unchanged; a zone or site switch keeps the
+question on screen (`scripts/test-wizard-resume.html`).
+`Ctrl+K` finds any requirement by code or keyword and scrolls to it.
 Answers carry evidence, notes, and N/A with a justification. 62443-3-3 adds
 zones and conduits with their own SL-T vector per FR, plus a system-wide
 `__shared` answer layer that zones inherit per item and can override.
