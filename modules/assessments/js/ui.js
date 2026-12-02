@@ -3410,7 +3410,7 @@ window.App.UI = (function () {
     });
     if (mlClear) scaleRow.appendChild(mlClear);
 
-    var body = [header, detailEl, scaleRow];
+    var body = [header, detailEl, scaleRow, mlQuestionsBlock(req, function () { renderMLElementPage(req.elementId); }, false)];
 
     // Target ML control - only when the optional overlay is enabled.
     if (E.isMLTargetOverlayEnabled()) {
@@ -4507,6 +4507,26 @@ window.App.UI = (function () {
     });
     return pages;
   }
+  // Example questions to put to the organisation (`promptQuestions` on a
+  // requirement), shown the way the ONR assessments show theirs: a toggle in
+  // the list view, and open from the start in the wizard. Open or closed is
+  // kept per requirement and per view, across re-renders.
+  var mlQuestionsOpen = {};
+  function mlQuestionsBlock(req, rerender, openByDefault) {
+    var qs = req.promptQuestions;
+    if (!qs || !qs.length) return null;
+    var key = (openByDefault ? "w|" : "l|") + req.id;
+    var open = mlQuestionsOpen[key] != null ? mlQuestionsOpen[key] : !!openByDefault;
+    var kids = [h("button", {
+      type: "button", class: "sl-guidance-toggle" + (open ? " open" : ""),
+      onClick: function () { mlQuestionsOpen[key] = !open; rerender(); },
+      text: "Example questions to ask"
+    })];
+    if (open) kids.push(h("div", { class: "caf-state-guide ml-questions" }, [
+      h("ul", { class: "caf-questions" }, qs.map(function (q) { return h("li", null, [q]); }))
+    ]));
+    return h("div", { class: "ml-questions-wrap" }, kids);
+  }
   function mlRank(resp) {
     if (!resp || resp.applicable === false) return null;
     var o = (E.getMLAchievedScale().ordered || []).filter(function (s) { return s.value === resp.ml; })[0];
@@ -4549,6 +4569,9 @@ window.App.UI = (function () {
     var kids = [ h("div", { class: "req-h" }, [ h("div", null, [ h("span", { class: "req-code", text: req.code }), h("span", { class: "req-title", text: req.title }) ]) ]) ];
     var reqText = (req.verbatimText && req.verbatimText.trim()) ? req.verbatimText : (req.hint || "");
     if (reqText) kids.push(h("p", { class: "muted", style: "margin:6px 0 10px;", text: reqText }));
+    // The wizard is where the interview happens, so the questions start open.
+    var askBlock = mlQuestionsBlock(req, renderMLWizardPage, true);
+    if (askBlock) kids.push(askBlock);
     kids.push(h("div", { class: "field", style: "margin-top:4px;" }, [ h("label", { text: "Maturity level" }), scaleRow ]));
     if (note) kids.push(note);
     return h("div", { class: "req", "data-req-id": req.id }, kids

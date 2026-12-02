@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><title>62443-2-4, 2-1:2024 and 4-1: plain descriptions and example questions</title></head>
+<body>
+<pre id="out">running</pre>
+<!--
+  Every requirement in the three maturity-level instruments carries a plain
+  description of what it asks for (`hint`, shown on screen only) and two or
+  three example questions to put to the organisation (`promptQuestions`). The
+  list view offers the questions behind "Example questions to ask"; the
+  wizard shows them open. The text keeps the house style: UK English, no
+  dashes, no capitals for emphasis, none of the stock AI words.
+-->
+<script src="harness.js"></script>
+<script>H.app(); H.dom();</script>
+<script>
+H.test(function (ok) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  var BANNED = ["not just", "not only", "not merely", "rather than", "ensure", "robust", "crucial", "vital", "comprehensive",
+    "seamless", "leverage", "empower", "holistic", "actionable", "tailored", "enhance", "highlight", "valuable", "landscape",
+    "pivotal", "underscore", "delve", "navigate", "foster", "realm", "moreover", "furthermore", "additionally", "ultimately",
+    "journey", "genuinely", "actually", "truly", "simply", "quietly", "in plain terms", "by design"];
+  function styleProblems(s) {
+    var out = [], low = " " + s.toLowerCase() + " ";
+    if (/[–—]/.test(s) || /\S -- \S/.test(s)) out.push("dash");
+    if (/\b(NOT|NEVER|ONLY|MUST|ALWAYS)\b/.test(s)) out.push("capitals");
+    if (/\b(organiz|authoriz|minimiz|prioritiz|analyz|recogniz)/i.test(s)) out.push("US spelling");
+    BANNED.forEach(function (b) { if (low.indexOf(b) !== -1) out.push("'" + b.trim() + "'"); });
+    // "key" as filler ("a key role"), not a cryptographic key.
+    if (/\bkey (role|part|factor|point|area|issue|aspect|element|step|driver|priority|consideration)/i.test(s)) out.push("'key'");
+    // "unlock" as filler ("unlock value"), not unlocking a locked screen.
+    if (/\bunlock(s|ing)? (the )?(value|potential|insight|benefit|power|opportunit)/i.test(s)) out.push("'unlock'");
+    return out;
+  }
+  function fresh(id) { E.newProject(); A.UI.__forgetWizardPlaces(); E.activateInstrument(id); }
+  function btn(root, rx) { return Array.prototype.filter.call(root.querySelectorAll("button"), function (b) { return rx.test((b.textContent || "").trim()); })[0]; }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    ["iec-62443-2-4", "iec-62443-2-1-2024", "iec-62443-4-1"].forEach(function (id) {
+      fresh(id);
+      var reqs = E.state.instrument.requirements;
+      var noHint = [], badCount = [], notQuestion = [], style = [];
+      reqs.forEach(function (r) {
+        if (!r.hint || !String(r.hint).trim()) noHint.push(r.id);
+        var qs = r.promptQuestions || [];
+        if (qs.length < 2 || qs.length > 3) badCount.push(r.id + "=" + qs.length);
+        // A question, or a spoken prompt ("Show me...", "For one protocol, walk me through...").
+        qs.forEach(function (q) { if (!/\?\s*$/.test(q) && !/\b(show|walk|tell|talk|take) me\b/i.test(q) && !/^(Describe|Give|Pick)\b/.test(q)) notQuestion.push(r.id + ": " + q); });
+        [r.hint].concat(qs).forEach(function (s) { var p = styleProblems(String(s || "")); if (p.length) style.push(r.id + " " + p.join(",")); });
+      });
+      ok(noHint.length === 0, id + ": every requirement says plainly what it asks for (" + reqs.length + ")", noHint.join(", "));
+      ok(badCount.length === 0, id + ": and has two or three example questions", badCount.slice(0, 8).join(", "));
+      ok(notQuestion.length === 0, id + ": each one a question, or a 'show me' prompt", notQuestion.slice(0, 5).join(" | "));
+      ok(style.length === 0, id + ": in the house style (no dashes, no capitals for emphasis, UK spelling, none of the stock AI words)", style.slice(0, 8).join(" | "));
+      var hints = reqs.map(function (r) { return r.hint; });
+      var uniq = hints.filter(function (h, i) { return hints.indexOf(h) === i; });
+      ok(uniq.length === hints.length, id + ": no two requirements share a description");
+
+      // List view: behind a toggle, closed.
+      var first = reqs[0];
+      A.UI.go("ml-element", first.elementId);
+      var row = main.querySelector('[data-req-id="' + first.id + '"]') || main;
+      var tg = btn(row, /^Example questions to ask$/);
+      ok(!!tg && !row.querySelector(".ml-questions"), id + ": the list view offers the questions, closed");
+      if (tg) tg.click();
+      row = main.querySelector('[data-req-id="' + first.id + '"]') || main;
+      var lis = row.querySelectorAll(".ml-questions li");
+      ok(lis.length === first.promptQuestions.length && lis[0].textContent === first.promptQuestions[0], id + ": and opens them in place");
+
+      // Wizard: open from the start, under the description.
+      A.UI.go("ml-wizard");
+      var ans = main.querySelector(".wizard-answer [data-req-id]");
+      var wq = ans && ans.querySelectorAll(".ml-questions li");
+      ok(wq && wq.length >= 2, id + ": the wizard shows the questions open");
+      ok(ans && ans.textContent.indexOf(E.state.instrument.requirements.filter(function (r) { return r.id === ans.getAttribute("data-req-id"); })[0].hint) !== -1,
+         id + ": with the plain description above them");
+    });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+  }
+});
+</script>
+</body></html>

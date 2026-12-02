@@ -76,7 +76,15 @@ missing one to the register on the spot; "Copy from another requirement" offers
 the evidence already written elsewhere in the assessment, same group first.
 Both only add plain text to the box through its own change handler, so nothing
 is linked or newly stored and older copies and every export read it as before
-(`scripts/test-evidence-reuse.html`).
+(`scripts/test-evidence-reuse.html`). In 62443-2-4, 62443-2-1:2024 and
+62443-4-1 each requirement's `hint` says plainly what it asks for (conditions
+such as "when the owner asks", scope limits, documents for the owner, what an
+enhancement adds), and `promptQuestions` holds two or three questions to put to
+the organisation: behind "Example questions to ask" in the list view, open in
+the wizard. Both are screen-only, written in our own words (2-4 checked against
+the licensed requirement tables; 2-1:2024 and 4-1 from the existing
+descriptions, as no copy of those editions is held), and pinned to the house
+style by `scripts/test-ml-questions.html`.
 `Ctrl+K` finds any requirement by code or keyword and scrolls to it.
 Answers carry evidence, notes, and N/A with a justification. 62443-3-3 adds
 zones and conduits with their own SL-T vector per FR, plus a system-wide

@@ -123,7 +123,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier follows a defined, documented secure development process that covers the product\u0027s lifecycle.",
+                             "hint":  "The supplier works to a defined, written secure development process that covers the product across its lifecycle, and teams follow it.",
+                             "promptQuestions":  ["How would a new developer on your team find out what your secure development process expects of them?", "Which stages of a product\u0027s life does your process cover?", "Walk me through how the process was applied on your most recent release."],
                              "rationale":  "A documented process lets secure development be repeated whoever is on the team. Without one, security quality varies from product to product and the supplier cannot give a customer or regulator assurance about it."
                          },
                          {
@@ -139,7 +140,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Responsibilities for security within the development organisation are assigned and written down.",
+                             "hint":  "Each security task in development has a named role or person responsible for it, and those responsibilities are written down.",
+                             "promptQuestions":  ["Who is responsible for security decisions on this product?", "When a security task sits between engineering and QA, who picks it up?", "Show me how security roles were assigned on your current project."],
                              "rationale":  "Security work with no named owner tends not to get done. Clear responsibilities stop secure development tasks falling between engineering, QA and product management."
                          },
                          {
@@ -155,7 +157,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier has decided which parts of the process apply to which products and components.",
+                             "hint":  "For each product and component, the supplier has decided which parts of its secure development process apply.",
+                             "promptQuestions":  ["How do you decide which parts of the process a given product or component goes through?", "Which components have you left out of parts of the process, and on what grounds?", "Can you show me that decision for one of your current products?"],
                              "rationale":  "Not every product or component needs every part of the process. Deciding where each part applies puts the effort where the product risk calls for it."
                          },
                          {
@@ -171,7 +174,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The people doing the work have the security expertise the process needs, through training or recruitment.",
+                             "hint":  "Staff working on the product have the security skills the process calls for, gained through training or by hiring people who already have them.",
+                             "promptQuestions":  ["How do you know your developers and testers have the security skills the process needs?", "What security training does a developer get when they join?", "Where the team lacks a security skill, how do you fill the gap?"],
                              "rationale":  "A secure development process run by people without security skills can look rigorous on paper and still find few real weaknesses."
                          },
                          {
@@ -187,7 +191,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The scope of the development process is defined, including which products, versions and components it covers.",
+                             "hint":  "The supplier has set out what its development process covers: which products, which versions and which components fall inside it.",
+                             "promptQuestions":  ["Which products and versions are inside the scope of your secure development process?", "Where do older versions still in service sit in that scope?", "Who decides when a new component comes into scope?"],
                              "rationale":  "Where scope is undefined, parts of a product end up treated as someone else\u0027s problem."
                          },
                          {
@@ -203,7 +208,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Files and artefacts in development are protected so that tampering would be detected.",
+                             "hint":  "Files and other artefacts produced during development are protected so that any tampering with them would be detected.",
+                             "promptQuestions":  ["How would you know if someone changed source code or a build artefact without authority?", "Which kinds of development files do your integrity checks cover?", "Tell me about the last time an integrity check flagged a change. What happened?"],
                              "rationale":  "If development artefacts can be altered without anyone noticing, an attacker can plant weaknesses before any later control applies, and the tampering is hard to spot afterwards."
                          },
                          {
@@ -219,7 +225,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The development environment, including tools, build systems and repositories, is protected against compromise.",
+                             "hint":  "Development tools, build systems and code repositories are protected from compromise, along with the rest of the environment the product is built in.",
+                             "promptQuestions":  ["How do you protect your build servers and code repositories from compromise?", "Who can change the build pipeline, and how is that access controlled?", "How would you spot that a tool in the pipeline had been tampered with?"],
                              "rationale":  "A compromised build system or repository can poison every product that passes through it, which makes it one of the most damaging forms of supply chain attack."
                          },
                          {
@@ -235,7 +242,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Private keys used for signing and protection are controlled so they cannot be misused or stolen.",
+                             "hint":  "Private keys the supplier uses to sign software or protect the product are kept under tight control, so nobody can steal them or use them improperly.",
+                             "promptQuestions":  ["Where are your signing keys kept, and who can use them?", "What stops someone signing a build outside the normal release process?", "What would you do if a signing key were exposed?"],
                              "rationale":  "Signing keys let users trust that a product or update is genuine. With a stolen key, an attacker can sign malware that passes as legitimate, which undermines trust in every update the supplier issues."
                          },
                          {
@@ -251,7 +259,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security requirements apply to externally provided components as well as to code developed in house.",
+                             "hint":  "Security requirements apply to components from outside the company, such as third-party and open source software, as well as to code written in house.",
+                             "promptQuestions":  ["How do you decide whether an open source or third-party component is secure enough to use?", "How do you keep track of the external components inside each product?", "Walk me through the last time you replaced a component on security grounds."],
                              "rationale":  "Third-party and open source components bring their own vulnerabilities into the product. Unless security requirements also apply to them, weaknesses in code the supplier did not write can undo the supplier\u0027s own good practice."
                          },
                          {
@@ -267,7 +276,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier manages the security of custom components that third-party suppliers build for it.",
+                             "hint":  "When another company builds custom components for the supplier, the supplier manages the security of those components.",
+                             "promptQuestions":  ["What security requirements do you place on companies that develop components for you?", "How do you check that an outsourced component was built to your standard?", "Show me how this worked for a component you had developed recently."],
                              "rationale":  "Outsourced development can bring back the risks the process exists to control. Managing the third party\u0027s security holds custom components to the same standard as in-house code."
                          },
                          {
@@ -283,7 +293,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "There is a defined way to assess and deal with security issues found during development.",
+                             "hint":  "Security issues found while the product is still in development are assessed and dealt with through a defined route.",
+                             "promptQuestions":  ["When a tester or developer finds a security issue during development, what happens next?", "Who decides whether an issue can stay open at release?", "Walk me through a recent issue from discovery to closure."],
                              "rationale":  "An issue found during development is cheapest to fix then and does most harm if it ships. A defined route for assessing and fixing these issues stops known problems reaching the customer."
                          },
                          {
@@ -299,7 +310,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier checks that the development process is followed in practice.",
+                             "hint":  "The supplier checks that development teams follow the written process in their day-to-day work.",
+                             "promptQuestions":  ["How do you check that teams follow the process?", "Who carries out those checks?", "What did your most recent check find?"],
                              "rationale":  "A process that is written down and not followed gives false assurance."
                          },
                          {
@@ -315,7 +327,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The development process is improved over time using lessons learned.",
+                             "hint":  "Lessons learned feed back into the development process so that it gets better over time.",
+                             "promptQuestions":  ["How do lessons from incidents or reviews make their way back into your process?", "What has changed in your process in the last year, and what prompted it?", "Who decides whether a proposed change to the process is adopted?"],
                              "rationale":  "Threats and attack techniques change, and a development process that is never improved falls behind the risks the product will face."
                          },
                          {
@@ -331,7 +344,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product\u0027s security context is established, covering how and where the product will be used and the assumptions that follow from that.",
+                             "hint":  "The supplier records how and where the product is meant to be used, and the security assumptions that come with that use.",
+                             "promptQuestions":  ["How do you describe the environment your product is expected to run in?", "What does the product assume about the network and site around it?", "How do you update that picture when the product is sold into a new kind of site?"],
                              "rationale":  "The same product needs different protection in different settings, so its security requirements depend on how and where it will be used."
                          },
                          {
@@ -347,7 +361,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier develops and maintains a threat model for the product and uses it to drive the security requirements.",
+                             "hint":  "A threat model for the product is built, kept up to date and used to set the product\u0027s security requirements.",
+                             "promptQuestions":  ["Who takes part in building the threat model for a product?", "What triggers an update to the threat model?", "Show me a security requirement that came from the threat model."],
                              "rationale":  "A product cannot be required to resist threats nobody has identified. The threat model ties the security requirements to the attack paths the product will face."
                          },
                          {
@@ -363,7 +378,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Documented product security requirements are derived from the security context and the threat model.",
+                             "hint":  "The product\u0027s security requirements are written down, and they are drawn from the security context and the threat model.",
+                             "promptQuestions":  ["Where do your product security requirements come from?", "How do you trace a requirement back to a threat or an assumption?", "Can you show me a recent requirement and where it came from?"],
                              "rationale":  "Security expectations that are not written down cannot be designed or tested against."
                          },
                          {
@@ -379,7 +395,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The security requirements are detailed enough to be implemented and tested.",
+                             "hint":  "Each security requirement is specific enough for a developer to build and a tester to test.",
+                             "promptQuestions":  ["How do you decide a security requirement is clear enough to build and test?", "What happens when a developer finds a requirement too vague to act on?", "Pick one requirement and show me how it was tested."],
                              "rationale":  "A requirement too vague to implement or test has little effect, and designers and testers may each read it differently."
                          },
                          {
@@ -395,7 +412,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The security requirements are reviewed to confirm they are complete, correct and consistent.",
+                             "hint":  "The security requirements are reviewed to confirm they are complete, correct and consistent with each other.",
+                             "promptQuestions":  ["Who reviews the security requirements, and at what point?", "What did the last review change?", "How do you record what a requirements review found?"],
                              "rationale":  "Requirements that are never reviewed carry their gaps and contradictions into the design. A review catches them while they are still cheap to fix."
                          },
                          {
@@ -411,7 +429,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product is designed using established secure design principles.",
+                             "hint":  "The product\u0027s design follows recognised secure design principles, such as least privilege.",
+                             "promptQuestions":  ["Which secure design principles do your designers work to?", "How do you show that a design applied them?", "Walk me through a design decision on the current product that was driven by security."],
                              "rationale":  "Security built into the design costs far less and works better than security added later, because design is the stage where the product\u0027s resilience is easiest to influence."
                          },
                          {
@@ -427,7 +446,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product\u0027s design uses defence in depth, so it does not depend on a single protective measure.",
+                             "hint":  "Defence in depth is built into the design: the product has several layers of protection and never relies on one measure alone.",
+                             "promptQuestions":  ["If an attacker got past your first line of protection, what would stop them next?", "How does your design process look for places where one measure stands alone?", "Show me where defence in depth appears in the design of the current product."],
                              "rationale":  "A product that relies on one protective measure is fully exposed once that measure is defeated."
                          },
                          {
@@ -443,7 +463,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The design is reviewed for security before implementation, so flaws are caught early.",
+                             "hint":  "The design is reviewed for security before coding starts, so flaws are found early.",
+                             "promptQuestions":  ["Who takes part in a security design review?", "What happens to a design that fails the review?", "Can you walk me through the last design review and what it found?"],
                              "rationale":  "Design flaws found after implementation are expensive to fix and are often shipped anyway."
                          },
                          {
@@ -459,7 +480,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier follows secure design practices suited to the product and its technologies.",
+                             "hint":  "The supplier uses secure design practices that fit the product and the technologies it is built on.",
+                             "promptQuestions":  ["Which design practices do you follow for the technologies this product uses?", "How do you keep those practices current as the technology changes?", "Who decides which practices apply when you adopt a new technology?"],
                              "rationale":  "Established design practices capture lessons from other people\u0027s failures."
                          },
                          {
@@ -475,7 +497,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The implementation is reviewed for security to check that the code matches the secure design.",
+                             "hint":  "Code is reviewed for security to confirm it implements the secure design as intended.",
+                             "promptQuestions":  ["How do you review code for security?", "How do reviewers check the code against the design?", "Show me a recent security code review and what came out of it."],
                              "rationale":  "Insecure implementation can undo a secure design, so the code has to be checked against what the design intended."
                          },
                          {
@@ -491,7 +514,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Code is written to secure coding standards to avoid known classes of vulnerability.",
+                             "hint":  "Developers write code to a secure coding standard, which steers them away from known kinds of vulnerability.",
+                             "promptQuestions":  ["Which secure coding standard do your developers follow?", "How do you check new code against it?", "What happens when someone needs to depart from the standard?"],
                              "rationale":  "Most code-level vulnerabilities come from a familiar set of mistakes. Secure coding standards steer developers away from those mistakes before the code is written."
                          },
                          {
@@ -507,7 +531,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product is tested to show that its security requirements are met.",
+                             "hint":  "The supplier tests the product to show that its security requirements are met.",
+                             "promptQuestions":  ["How do you show that each security requirement has been tested?", "Which security requirements are hard to test, and how do you handle them?", "Show me the test results for one requirement on the last release."],
                              "rationale":  "A security requirement that is never tested may not be met, and nobody would know until the product is in service."
                          },
                          {
@@ -523,7 +548,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product is tested to show that the threats in the threat model are mitigated.",
+                             "hint":  "Testing shows that the threats listed in the threat model are mitigated in the finished product.",
+                             "promptQuestions":  ["How do your tests link back to the threats in the threat model?", "What happens when a test shows a threat is not mitigated?", "Walk me through how one threat was tested on the last release."],
                              "rationale":  "The threat model protects the product only if the finished product mitigates the threats it lists."
                          },
                          {
@@ -539,7 +565,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product is tested for vulnerabilities, including with automated tools.",
+                             "hint":  "The product is tested for vulnerabilities, with automated tools as part of that testing.",
+                             "promptQuestions":  ["What vulnerability testing do you run on each release?", "Which automated tools do you use, and what do they miss?", "How are findings from those tools tracked through to a fix?"],
                              "rationale":  "Vulnerabilities the supplier misses before release are left for an attacker to find."
                          },
                          {
@@ -555,7 +582,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The product is penetration tested.",
+                             "hint":  "Penetration testers try to break into the product the way an attacker would.",
+                             "promptQuestions":  ["Who carries out penetration testing on your products?", "How do you decide the scope of a penetration test?", "Tell me about the findings from your most recent penetration test."],
                              "rationale":  "Penetration testing probes the product as an attacker would and finds problems that testing against each requirement misses."
                          },
                          {
@@ -571,7 +599,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The testers are independent enough from the developers for the results to be credible.",
+                             "hint":  "Security testing is done by people far enough removed from the developers that the results can be trusted.",
+                             "promptQuestions":  ["Who tests the product\u0027s security, and how are they separated from the developers?", "In what cases do developers test their own code for security?", "How do you decide how much independence a test needs?"],
                              "rationale":  "Developers who test only their own work tend to miss what they overlooked while building it. Independent testers bring a fresh view and make the results credible."
                          },
                          {
@@ -587,7 +616,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "There is a defined way to receive reports of security issues from any source.",
+                             "hint":  "The supplier has a defined way to take in reports of security issues from anyone, whether researchers, customers or its own staff.",
+                             "promptQuestions":  ["How would a researcher or a customer report a vulnerability to you?", "Who sees a report once it arrives?", "Tell me about the most recent report you received from outside the company."],
                              "rationale":  "A supplier cannot fix issues it never hears about. A defined reporting channel gets vulnerabilities reported by researchers, customers and others to the people who can act on them."
                          },
                          {
@@ -603,7 +633,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Reported security issues are reviewed so they are understood.",
+                             "hint":  "Each reported security issue is reviewed so the supplier understands what it is and what it affects.",
+                             "promptQuestions":  ["What happens to a vulnerability report in the first few days after it arrives?", "Who reviews incoming reports?", "How do you handle a report you cannot reproduce?"],
                              "rationale":  "Reports that are received and never reviewed pile up with nothing done. Review turns incoming reports into issues the supplier understands."
                          },
                          {
@@ -619,7 +650,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The severity and impact of each security issue are assessed.",
+                             "hint":  "Every security issue is assessed for how severe it is and what impact it could have.",
+                             "promptQuestions":  ["How do you rate the severity of a security issue?", "Who settles the rating when people disagree?", "Show me how a recent issue was assessed."],
                              "rationale":  "Issues differ in seriousness, and treating them all the same either wastes effort or lets a serious one slip. Assessing them sets the order in which they are dealt with."
                          },
                          {
@@ -635,7 +667,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security issues are dealt with through fixes or mitigations.",
+                             "hint":  "Security issues are dealt with by fixing them or by putting mitigations in place.",
+                             "promptQuestions":  ["How do you decide between a fix and a mitigation?", "What happens to an issue you decide not to fix?", "Walk me through a recent issue from assessment to fix."],
                              "rationale":  "An assessed issue left unfixed is a known vulnerability shipped to every user."
                          },
                          {
@@ -651,7 +684,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security issues are disclosed responsibly to the people who need to know.",
+                             "hint":  "The supplier discloses security issues responsibly to the people who need to know about them.",
+                             "promptQuestions":  ["How do you tell customers about a vulnerability in your product?", "How do you decide when to disclose?", "Show me the last security advisory you published."],
                              "rationale":  "The way an issue is disclosed affects whether users can protect themselves before attackers exploit it. Responsible disclosure weighs warning users against giving attackers a head start."
                          },
                          {
@@ -667,7 +701,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The defect management practice is reviewed periodically to keep it effective.",
+                             "hint":  "Every so often the supplier reviews how it manages security defects, to keep that practice effective.",
+                             "promptQuestions":  ["When did you last review how you handle security defects?", "What changed as a result?", "Who owns that review?"],
                              "rationale":  "A defect management practice that is never reviewed drifts over time like any other process."
                          },
                          {
@@ -683,7 +718,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security updates are qualified so they are known to work and do not introduce new problems.",
+                             "hint":  "Each security update is qualified before release: checked to confirm that it works and brings in no new problems.",
+                             "promptQuestions":  ["How do you test a security update before you release it?", "How do you check an update against the configurations your customers run?", "Tell me about an update that failed qualification. What happened?"],
                              "rationale":  "An update that breaks the product or brings in new flaws can do more harm than the vulnerability it fixes. Qualification shows the fix is safe to apply, which matters especially in OT, where stability comes first."
                          },
                          {
@@ -699,7 +735,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security updates are documented so users understand what they fix and how to apply them.",
+                             "hint":  "Documentation goes out with every security update, telling users what it fixes and how to apply it.",
+                             "promptQuestions":  ["What information goes out with a security update?", "How does an operator learn whether an update needs downtime?", "Show me the notes for your most recent security update."],
                              "rationale":  "Users cannot apply an update sensibly without knowing what it changes. Good documentation lets an operator assess a patch and schedule it with confidence."
                          },
                          {
@@ -715,7 +752,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Updates to dependent components and operating systems are handled as well as updates to the product\u0027s own code.",
+                             "hint":  "The supplier deals with security updates for the components and operating systems its product depends on, as well as for its own code.",
+                             "promptQuestions":  ["How do you find out about a security update for an operating system or library your product depends on?", "How do you tell customers whether an operating system patch is safe to apply to your product?", "Walk me through the last third-party update you handled."],
                              "rationale":  "A product inherits the vulnerabilities of its dependencies and operating system, so their updates have to be handled as well."
                          },
                          {
@@ -731,7 +769,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security updates reach users through a dependable delivery mechanism.",
+                             "hint":  "Security updates reach users through a dependable delivery route.",
+                             "promptQuestions":  ["How does a security update get from you to an installed product?", "How can a customer tell that an update came from you unaltered?", "What do you do for sites with no internet connection?"],
                              "rationale":  "A fix protects users only once it reaches the installed product, so the supplier needs a dependable way to deliver it."
                          },
                          {
@@ -747,7 +786,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security patches are delivered in a time that reflects the risk they address.",
+                             "hint":  "Patches for security issues are delivered on a timescale that matches the risk they address.",
+                             "promptQuestions":  ["How quickly do you aim to release a patch for a serious vulnerability?", "Who sets the timescale for a given patch?", "How long did your last few security patches take from report to release?"],
                              "rationale":  "A patch that arrives long after a risk becomes known leaves attackers a window to exploit it. Timing delivery to the severity of the issue narrows that window, although OT users still need time to test a patch before they apply it."
                          },
                          {
@@ -763,7 +803,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier provides guidance on the product\u0027s own defence in depth features.",
+                             "hint":  "Users get guidance from the supplier on the defence in depth features built into the product itself.",
+                             "promptQuestions":  ["What do you tell users about the protective features built into the product?", "How do you keep that guidance current when features change?", "Which protective features do customers most often leave unused?"],
                              "rationale":  "Users cannot use protective features they do not know about."
                          },
                          {
@@ -779,7 +820,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier documents the defence in depth measures the product expects its operating environment to provide.",
+                             "hint":  "The supplier writes down the defence in depth measures the product expects its operating environment to provide.",
+                             "promptQuestions":  ["What does your product assume the customer\u0027s network will provide?", "How do you tell customers about those assumptions?", "How do these stay in line with the security context you set during design?"],
                              "rationale":  "Every product assumes the surrounding environment will provide some protection. If users are not told what those assumptions are, the protection may be missing. Stating the expected measures lets the operator check its environment against them."
                          },
                          {
@@ -795,7 +837,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier provides hardening guidelines so users can configure the product securely.",
+                             "hint":  "Hardening guidelines from the supplier show users how to configure the product securely.",
+                             "promptQuestions":  ["What hardening guidance do you give customers?", "How do you test that the hardening steps work without breaking the product?", "Show me the hardening guide for your current release."],
                              "rationale":  "A product in its default configuration is rarely as secure as it can be. Hardening guidelines let an operator close that gap, and in OT this is often the most practical security improvement available."
                          },
                          {
@@ -811,7 +854,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier provides guidance on disposing of the product securely, so that retiring it does not leak sensitive data.",
+                             "hint":  "The supplier tells users how to dispose of the product securely, so that retiring it does not leak sensitive data.",
+                             "promptQuestions":  ["What do you tell customers to do with a unit they are taking out of service?", "How can a customer wipe configuration and credentials from the product?", "How do you check that the wiping steps remove everything sensitive?"],
                              "rationale":  "Equipment retired without proper disposal still holds configuration, credentials and data useful to an attacker."
                          },
                          {
@@ -827,7 +871,8 @@
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The supplier provides guidance on operating the product securely once it is in service.",
+                             "hint":  "Once the product is in service, operators have guidance from the supplier on running it securely.",
+                             "promptQuestions":  ["What guidance do you give operators for running the product securely day to day?", "Which routine operating tasks does that guidance cover?", "How do you update it when you learn of a new risk in service?"],
                              "rationale":  "A securely built product can still be operated insecurely. Operating guidance helps the operator keep the product secure in day-to-day service as well as at installation."
                          },
                          {
@@ -844,6 +889,7 @@
                                         },
                              "allowNA":  true,
                              "hint":  "The supplier provides guidance on managing the product\u0027s user accounts and roles.",
+                             "promptQuestions":  ["What do you tell customers about default accounts and passwords?", "How does your guidance help a site avoid shared logins?", "How do you advise customers to set up roles for different staff?"],
                              "rationale":  "Default and unmanaged accounts are a common way into otherwise sound products. Account management guidance helps operators avoid the shared and standing credentials that are common in OT."
                          },
                          {
@@ -860,6 +906,7 @@
                                         },
                              "allowNA":  true,
                              "hint":  "The user documentation is reviewed to confirm that its security guidance is accurate and complete.",
+                             "promptQuestions":  ["Who reviews the security content of your user documentation?", "When is the documentation checked against a new release?", "Tell me about an error a review found in your security guidance."],
                              "rationale":  "Wrong or incomplete security guidance misleads the users who are trying to follow it."
                          }
                      ],

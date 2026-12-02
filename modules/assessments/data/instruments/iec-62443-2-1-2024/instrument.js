@@ -154,7 +154,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  "A corporate ISO/IEC 27001 ISMS often excludes the OT environment from its scope, so \"yes, we have an ISMS\" can hide an IACS that no management system covers. The standard\u0027s Annex A cross-references point to ISO/IEC 27001:2013, so mapping to a current 27001:2022 ISMS has to be done by hand."
                                         },
                              "allowNA":  true,
-                             "hint":  "Where the organisation already runs an ISMS, often ISO/IEC 27001, the IACS security programme is coordinated with it on scope, ownership, review cycles and shared interfaces such as firewalls, the DMZ and remote access. Where there is no ISMS, the programme carries those management processes itself.",
+                             "hint":  "The asset owner lines its IACS security programme up with any ISMS it already runs, often ISO/IEC 27001: scope, ownership, review cycles and shared points such as firewalls, the DMZ and remote access. With no ISMS, the programme runs those management processes itself.",
+                             "promptQuestions":  ["How does your OT security programme relate to the ISMS that IT runs?", "Where does your ISMS scope stop, and how was the line around the control system drawn?", "Who sets the rules for shared points such as the DMZ, firewalls and remote access?"],
                              "rationale":  "This requirement links OT security to the management system the organisation already runs. Done well, it keeps the programme from duplicating or contradicting the ISMS and gives IT and OT an agreed interface. Without it, the plant either sits outside the ISMS altogether or is governed by IT rules written without availability and safety in mind."
                          },
                          {
@@ -170,7 +171,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Everyone is vetted before they get IACS access, including employees, contractors, subcontractors, consultants and supplier staff. Where the law allows, vetting includes identity verification and criminal record checks.",
+                             "hint":  "Anyone who will get access to the IACS is vetted first: employees, contractors, subcontractors, consultants and supplier staff. Where the law allows, vetting covers identity checks and criminal record checks.",
+                             "promptQuestions":  ["What checks does someone go through before they get access to the control system?", "How do you vet contractor and vendor staff who are employed by someone else?", "Walk me through the vetting for the most recent contractor given access."],
                              "rationale":  "Most OT compromise starts with legitimate access, so the choice of who is allowed near the plant matters as much as any technical control. Vendors and contractors often get the deepest access with the least scrutiny, and background checks are meant to close that gap."
                          },
                          {
@@ -186,7 +188,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security responsibilities are defined and assigned to people qualified to hold them, both employees and third parties, so each one has a named owner.",
+                             "hint":  "Each security responsibility is written down and given to a named person, employee or third party, who is qualified to carry it.",
+                             "promptQuestions":  ["Which roles carry OT security duties, and who holds each one today?", "How do you decide someone is competent to take on a security role?", "Which security duties sit with third parties, and how are they made clear to them?"],
                              "rationale":  "When roles are vague, OT security comes down to whatever one committed engineer does, and it lapses when that person leaves. Assigned responsibilities keep the programme running through staff turnover and shift changes."
                          },
                          {
@@ -202,7 +205,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Everyone who works on the IACS, contractors and vendor staff included, receives general cyber security awareness training that is refreshed on a schedule.",
+                             "hint":  "All staff who work on the IACS, contractors and vendor staff included, get general cyber security awareness training, repeated on a set schedule.",
+                             "promptQuestions":  ["Who receives your cyber security awareness training, and how often is it repeated?", "How do contractors and vendor staff receive this training?", "How do you know who has completed it and who is overdue?"],
                              "rationale":  "Awareness training is the cheapest control that reaches the most people. In OT those people include contractors and operators, who are frequent targets of phishing and social engineering. One-off or IT-only training leaves the plant floor exposed."
                          },
                          {
@@ -218,7 +222,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "People receive training for the IACS security duties of their role, or training they already hold is formally accepted. This is in addition to general awareness training.",
+                             "hint":  "On top of general awareness, people are trained for the specific IACS security duties their role carries, or training they already hold is formally accepted.",
+                             "promptQuestions":  ["How does security training differ between operators, engineers and maintenance staff?", "When someone arrives with existing qualifications, how do you decide whether to accept them?", "Show me the training record for someone who holds a named security role."],
                              "rationale":  "An operator, an engineer and a vendor technician each need different security skills, and general awareness training does not provide them."
                          },
                          {
@@ -234,7 +239,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Cyber security requirements are set for suppliers of products and services and, where possible, suppliers must pass equivalent requirements on to their own suppliers.",
+                             "hint":  "Suppliers of products and services are given cyber security requirements by the asset owner. Where possible, those suppliers must also pass equivalent requirements on to their own suppliers.",
+                             "promptQuestions":  ["Where do your security requirements for suppliers appear, for example in contracts or purchase orders?", "How do you find out whether a supplier\u0027s own suppliers are held to similar requirements?", "Can you walk me through how security was covered in a recent purchase?"],
                              "rationale":  "Most OT equipment, and much of its maintenance, comes through a supply chain the asset owner does not control, so the requirements placed on that chain set the level of protection. Passing requirements down matters because the risk often sits two or three tiers away, with a sub-supplier the owner never deals with."
                          },
                          {
@@ -250,7 +256,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS cyber security risks are identified, documented and treated against a defined tolerable risk level, and anything above that level is acted on.",
+                             "hint":  "IACS cyber security risks are identified, recorded and treated against a tolerable risk level the asset owner has defined. Any risk above that level is acted on.",
+                             "promptQuestions":  ["How do you decide what level of cyber risk is tolerable for the plant?", "What happens when a risk comes out above that level?", "Walk me through a recent risk that was raised and how it was treated."],
                              "rationale":  "The rest of the programme exists to reduce risk, and without an owned method for judging what is tolerable, control decisions become arbitrary. In OT the tolerable level has to account for safety and availability as well as data loss, which sets it apart from an IT risk register."
                          },
                          {
@@ -266,7 +273,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The asset owner periodically searches, manually or with tools, for undocumented or unauthorised devices and software, unexpected network traffic, new vulnerabilities and other anomalies.",
+                             "hint":  "At regular intervals the asset owner searches, by hand or with tools, for anomalies such as undocumented or unauthorised devices and software, unexpected network traffic and new vulnerabilities.",
+                             "promptQuestions":  ["How do you find devices or software on the control network that nobody recorded?", "How often is that search done, and who does it?", "Tell me about the last thing a search turned up and what happened next."],
                              "rationale":  "OT environments drift. Rogue laptops, forgotten remote links and equipment added without record go unseen unless someone looks for them. Regular discovery finds the difference between the documented system and the real one before an attacker does."
                          },
                          {
@@ -282,7 +290,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Systems and components that the asset owner develops or supports itself follow a secure development lifecycle, and the same is expected of what it buys in.",
+                             "hint":  "Systems and components the asset owner develops or supports itself follow a secure development lifecycle. It expects the same of systems and components it buys in.",
+                             "promptQuestions":  ["What software, scripts or integrations do your own teams build or maintain for the control system?", "How is security handled when that work is designed, tested and changed?", "How do you require the same of suppliers who develop for you?"],
                              "rationale":  "Where the asset owner develops or maintains its own IACS software, it faces the same secure development weaknesses as vendors do. A defined lifecycle stops locally built tools and integrations becoming the easiest way in."
                          },
                          {
@@ -298,7 +307,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The security programme is reviewed on a schedule to check that it is applied, that its controls still meet the security requirements and that it keeps up with organisational, technical and threat changes. The findings are used to improve it.",
+                             "hint":  "The security programme is reviewed on a schedule: is it being followed, do its controls still meet the security requirements, and has it kept pace with changes in the organisation, technology and threats? Findings are used to improve it.",
+                             "promptQuestions":  ["How often is the security programme reviewed, and who takes part?", "How do changes in threats or technology find their way into the programme?", "What changed as a result of the last review?"],
                              "rationale":  "A programme that is never reviewed falls behind as the plant, the organisation and the threats change. Periodic review keeps the documentation in line with what happens on site and stops maturity slipping back unnoticed."
                          },
                          {
@@ -314,7 +324,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Physical access to IACS facilities, equipment and cabling is controlled to meet the asset owner\u0027s risk targets.",
+                             "hint":  "Physical access to IACS facilities, equipment and cabling is controlled to a level that meets the asset owner\u0027s risk targets.",
+                             "promptQuestions":  ["How do you control who can get to control rooms, cabinets and network equipment?", "How are cable runs and field equipment outside locked rooms protected?", "How was the level of physical protection matched to the risk of each area?"],
                              "rationale":  "In OT, physical access usually means full access. A USB port, a console, a spare switch port or an exposed cable run can bypass segmentation and authentication altogether. Controlling who can reach the equipment is one of the most effective protections available."
                          },
                          {
@@ -330,7 +341,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "An inventory baseline of every IACS device, hardware and software component, protocol and open port is built and maintained for the whole lifecycle. It records ownership, make, model, versions, serial numbers and network details.",
+                             "hint":  "An inventory baseline covers every IACS device, hardware and software component, protocol and open port, and is maintained for the life of the system. It records owner, make, model, versions, serial numbers and network details.",
+                             "promptQuestions":  ["How is your asset inventory built and kept up to date?", "How do you know it matches what is on the network?", "Pick a device on the network and show me its entry."],
                              "rationale":  "Patching, segmentation, incident response and most other parts of the programme depend on the asset inventory. In OT it is also the hardest thing to get right, because legacy equipment, undocumented additions and passive-only visibility all get in the way of a complete record."
                          },
                          {
@@ -346,7 +358,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Current drawings and documentation show the physical and logical connectivity of every IACS device and software component, and they match the live system.",
+                             "hint":  "Up-to-date drawings and documents show how every IACS device and software component is connected, physically and logically, and they match the system as it runs today.",
+                             "promptQuestions":  ["Where are your current network drawings kept, and who updates them?", "How do drawings get updated after a change on site?", "When were the drawings last checked against the live network?"],
                              "rationale":  "Out-of-date network diagrams can be worse than none, because people rely on them during an incident when there is no time to check. Accurate connectivity documentation lets staff make segmentation decisions and respond to incidents under pressure."
                          },
                          {
@@ -362,7 +375,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Configuration settings for IACS devices and applications are documented, and the running configuration is checked against them to detect drift or tampering.",
+                             "hint":  "Configuration settings for IACS devices and applications are documented, and running configurations are compared with that record to spot drift or tampering.",
+                             "promptQuestions":  ["Where are the intended settings for your controllers, HMIs and network devices recorded?", "How do you check that running configurations still match the record?", "Tell me about a time a difference was found and how it was handled."],
                              "rationale":  "Configuration that is undocumented and unchecked is where drift and compromise both go unnoticed. Comparing live settings with a documented baseline gives evidence that a system is configured as intended."
                          },
                          {
@@ -378,7 +392,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Changes to the configuration baseline, drawings and documentation, including revision and patch levels, are authorised, validated and approved through a change control process. The good practice target is that different people make, check and approve each change.",
+                             "hint":  "Any change to the configuration baseline, drawings or documentation, revision and patch levels included, goes through change control to be authorised, validated and approved. Good practice is for different people to make, check and approve each change.",
+                             "promptQuestions":  ["Walk me through how a change to the control system gets approved.", "How are making, checking and approving a change split between people?", "Show me a recent change record that included a patch or revision update."],
                              "rationale":  "Uncontrolled change is the most common way an OT system moves away from its known good state, whether the change is well meant or malicious. Change control keeps the inventory, drawings and baselines accurate over time."
                          },
                          {
@@ -394,7 +409,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS is segmented from non-IACS zones, and interconnections are kept to the minimum the operation needs within tolerable risk.",
+                             "hint":  "The IACS is separated from networks that are not part of it, and connections between them are cut to the fewest the operation needs, within tolerable risk.",
+                             "promptQuestions":  ["What connections exist between the control system and the business network or anything else outside it?", "How is each connection justified, and who agreed it?", "When was a connection last removed or refused, and why?"],
                              "rationale":  "Most external threats have to cross the IT/OT boundary, so a small number of controlled, well-understood interconnections is one of the strongest protections available. On a flat or loosely connected network, an attacker who gets in anywhere has a clear path to the process."
                          },
                          {
@@ -410,7 +426,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "A baseline is maintained of all IACS zones and their interconnections or conduits, with the risk attached to each and whether each is trusted or untrusted.",
+                             "hint":  "A baseline record lists all IACS zones and the conduits or links between them, with the risk of each and whether each is treated as trusted or untrusted.",
+                             "promptQuestions":  ["How have you divided the control system into zones?", "Which links between zones do you treat as untrusted, and on what basis?", "How is the zone record kept in step with the network as built?"],
                              "rationale":  "Zones and conduits protect the IACS only if the asset owner knows where they are and which can be relied on. Recording the trust designation of each interconnection shows where an attacker could move and where monitoring is needed."
                          },
                          {
@@ -426,7 +443,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where a safety system network exists, it is protected from interference by non-safety networks and devices, so that ordinary network faults and attacks cannot reach the safety instrumented systems.",
+                             "hint":  "If there is a safety system network, it is protected from interference by non-safety networks and devices, so faults and attacks on ordinary networks cannot reach the safety instrumented systems.",
+                             "promptQuestions":  ["How is your safety system network separated from the control and business networks?", "Which non-safety devices can communicate with the SIS, and why?", "How have you checked that the separation holds in practice?"],
                              "rationale":  "Safety systems are the last protection before physical harm. A path from a compromised control or business network to the safety system turns a possible outage into a possible injury. Interference can be dangerous even when nobody intends harm."
                          },
                          {
@@ -442,7 +460,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS keeps operating as designed when cut off from external networks, whether that means normal running, restricted operation, safe shutdown or a fail-safe state.",
+                             "hint":  "When cut off from external networks, the IACS keeps working as designed. Depending on the design, that means normal running, restricted operation, a safe shutdown or a fail-safe state.",
+                             "promptQuestions":  ["What happens to the plant if the link to the business network is cut?", "Which functions depend on systems outside the control network?", "Tell me about the last time the plant ran isolated, in a test or for real."],
                              "rationale":  "Disconnection is one of the most effective responses to an active attack, but it is only available if the process keeps running without the external connection. Building autonomy into the design keeps that option open."
                          },
                          {
@@ -458,7 +477,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS can be disconnected from external networks to protect itself or those networks when a threat is confirmed or suspected.",
+                             "hint":  "The asset owner can disconnect the IACS from external networks when a threat is confirmed or suspected, to protect either the IACS or the networks it connects to.",
+                             "promptQuestions":  ["If you suspected an attack, how would you disconnect the control system from outside networks?", "Who can make that decision, especially out of hours?", "When was disconnection last rehearsed?"],
                              "rationale":  "During an attack, cutting external connections cleanly can keep an incident contained. This works only if the mechanism exists, people know about it and it can be used quickly."
                          },
                          {
@@ -474,7 +494,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Risks from communication between internal IACS segments are identified, documented and treated against a tolerable level, in the same way as risks at the external boundary.",
+                             "hint":  "Risks from traffic between segments inside the IACS are identified, recorded and treated against a tolerable level, in the same way as risks at the external boundary.",
+                             "promptQuestions":  ["How is traffic between segments inside the control network controlled?", "How do you assess the risk of a new internal flow before allowing it?", "Show me how one internal flow was assessed and restricted."],
                              "rationale":  "Once an attacker is inside, internal segmentation stops one compromised device giving access to the whole plant. Managing internal flows as risks, with no implicit trust, limits lateral movement."
                          },
                          {
@@ -490,7 +511,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Network-accessible services are known and protected from unauthorised network access.",
+                             "hint":  "The asset owner knows which services can be reached over the network and protects them from unauthorised network access.",
+                             "promptQuestions":  ["How do you find out which services are listening on your control system devices?", "How is access to those services limited to authorised users and systems?", "What did you do the last time an unexpected service turned up?"],
                              "rationale":  "Every exposed service is a possible way in, and OT systems collect listening services that nobody remembers enabling."
                          },
                          {
@@ -506,7 +528,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "User-to-user messages on IACS networks cannot carry content such as attachments, links or scripts that could be used to attack the IACS.",
+                             "hint":  "Messages between users on IACS networks are prevented from carrying content that could be used to attack the IACS, such as attachments, links or scripts.",
+                             "promptQuestions":  ["What messaging, such as email or chat, is available on the control network?", "How do you stop attachments, links or scripts reaching control system users?", "Show me what happens when someone sends an attachment to a control room workstation."],
                              "rationale":  "Messaging that can carry executable content becomes a delivery route for malware. On OT networks, where endpoints are fragile and slow to patch, that route is worth closing."
                          },
                          {
@@ -522,7 +545,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Trusted time is distributed and synchronised across the IACS, so logs can be correlated and time-dependent security functions work.",
+                             "hint":  "Trusted time is distributed and kept in sync across the IACS, so logs from different systems line up and security functions that depend on time work.",
+                             "promptQuestions":  ["Where does the control system get its time from?", "How is that time source protected against tampering or loss?", "How do you check that clocks across the plant agree?"],
                              "rationale":  "Without synchronised time, logs from different systems cannot be pieced together into an account of an incident, and time-dependent security functions fail."
                          },
                          {
@@ -538,7 +562,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The asset owner decides whether wireless is used in the IACS and which industry-accepted protocols are authorised. Each authorised protocol is documented with its baseline configuration, data exchanges between segments and security features. Not authorising wireless at all is a valid answer.",
+                             "hint":  "The asset owner decides whether wireless may be used in the IACS and, if so, which industry-accepted protocols. Each allowed protocol is documented with its baseline configuration, data exchanged between segments and security features. Allowing no wireless is a valid outcome.",
+                             "promptQuestions":  ["Who decides whether wireless is allowed in the control system, and what has been decided?", "Which wireless protocols are in use, and how did each come to be approved?", "For one approved protocol, walk me through its documented configuration and security settings."],
                              "rationale":  "Wireless removes the physical barrier that protects much of OT, so using it has to be a conscious, documented decision. Knowing which protocols are allowed is the starting point for securing or excluding them."
                          },
                          {
@@ -554,7 +579,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where wireless is authorised, it is segmented from other IACS network segments and treated as a zone of its own.",
+                             "hint":  "Authorised wireless is treated as a zone of its own and segmented from the other IACS network segments. Not applicable where wireless is not authorised.",
+                             "promptQuestions":  ["How is your wireless network separated from the wired control network?", "What traffic is allowed to pass from wireless into other segments?", "Show me where the wireless zone appears on your network drawings."],
                              "rationale":  "Wireless can be reached from outside the site fence, so a wireless segment connected directly to control networks gives an attacker a way past physical and perimeter controls. Segmenting it contains that exposure."
                          },
                          {
@@ -570,7 +596,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where wireless is authorised, its properties and network addresses are set to give attackers as little useful information as possible.",
+                             "hint":  "If wireless is authorised, its settings and network addresses are chosen so they give an attacker as little useful information as possible.",
+                             "promptQuestions":  ["How were your wireless network names and addresses chosen?", "What could someone outside the fence learn from your wireless network?", "Which default wireless settings were changed when it was set up?"],
                              "rationale":  "Wireless networks broadcast, so default names, revealing addresses and verbose configurations help anyone in range plan an attack."
                          },
                          {
@@ -586,7 +613,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where remote access is used, it is limited to commonly accepted remote access applications suited to the purpose.",
+                             "hint":  "Where remote access is used, only commonly accepted remote access applications that suit the purpose are allowed.",
+                             "promptQuestions":  ["Which remote access tools are allowed into the control system?", "How do you stop a vendor bringing their own remote access tool?", "Who decides whether a new remote access application can be used?"],
                              "rationale":  "Remote access is one of the most common routes into OT, and each extra vendor tool adds to the risk. Limiting the applications in use is the first step in controlling the channel."
                          },
                          {
@@ -602,7 +630,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where remote access is used, every interactive remote connection is authorised, authenticated, encrypted, documented, logged and monitored. The record for each connection gives its purpose, tools, encryption and authentication.",
+                             "hint":  "Every interactive remote connection, where remote access is used at all, is authorised, authenticated, encrypted, logged, monitored and documented. Each connection\u0027s record states its purpose, tools, encryption and authentication.",
+                             "promptQuestions":  ["Walk me through what happens when a vendor needs to connect remotely.", "How are remote sessions watched while they run?", "Show me the record for one remote connection and the log of its last session."],
                              "rationale":  "Remote access lets an outside party operate on the plant, so each connection has to be accountable from end to end. Logging and monitoring let the asset owner supervise remote sessions and reconstruct them later."
                          },
                          {
@@ -618,7 +647,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where remote access is used, interactive remote sessions end automatically after a set period of inactivity.",
+                             "hint":  "Interactive remote sessions close automatically after a set period of inactivity. Applies only where remote access is used.",
+                             "promptQuestions":  ["How long can a remote session sit idle before it is closed?", "Where is that timeout set, and can users override it?", "Which remote connections, if any, are exempt from the timeout?"],
                              "rationale":  "An idle remote session is an unattended way in, and OT sessions are often left connected for convenience. Ending them automatically closes that gap without relying on people to remember."
                          },
                          {
@@ -634,7 +664,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Components are hardened before they go into the IACS and stay hardened for their whole life, and the hardening applied is documented.",
+                             "hint":  "Components are hardened before they go into the IACS and kept hardened for as long as they are in service. The hardening applied is documented.",
+                             "promptQuestions":  ["What hardening is done to a new controller, PC or switch before it goes live?", "How do you stop hardening being undone during maintenance or vendor visits?", "Show me the hardening record for a recently installed component."],
                              "rationale":  "Each unused service, open port and default setting left in place is a possible way in, and OT components ship with many of them. Hardening each device, and keeping it hardened through maintenance, is one of the most direct protections available."
                          },
                          {
@@ -650,7 +681,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The asset owner defines which uses and functions of portable media are approved or prohibited in the IACS.",
+                             "hint":  "The asset owner sets out which uses and functions of portable media, such as USB sticks, are approved in the IACS and which are prohibited.",
+                             "promptQuestions":  ["What are USB sticks and other portable media allowed to be used for on the control system?", "Which uses are prohibited, and how is that enforced?", "What does an engineer do when they need to move a file onto the control network?"],
                              "rationale":  "USB sticks and other removable media have carried some of the most damaging OT infections because they cross air gaps that networks cannot. A clear policy on which media are allowed controls that route."
                          },
                          {
@@ -666,7 +698,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Components, and portable media where its use is authorised, are checked for known malware before they are used in the IACS.",
+                             "hint":  "Before use in the IACS, components are checked for known malware, and so is any portable media whose use is authorised.",
+                             "promptQuestions":  ["How is a new device or replacement part checked for malware before it is connected?", "How are portable media checked before use on the control system?", "Show me the record from the last check before a component went in."],
                              "rationale":  "Equipment and media can arrive already infected from a supplier, a staging area or a technician\u0027s laptop. Once inside the IACS, the infection is far harder and costlier to catch, so the check before use is the last cheap opportunity."
                          },
                          {
@@ -682,7 +715,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Malware protection is installed, running and maintained wherever it is feasible. Where a device cannot host it, other measures compensate.",
+                             "hint":  "Malware protection is installed, kept running and maintained wherever a device can support it. Where it cannot, other measures make up for it.",
+                             "promptQuestions":  ["Which systems run anti-malware, and which cannot?", "What protects the devices that cannot run it?", "How do you know the protection is still running on every host that has it?"],
                              "rationale":  "Anti-malware software is standard in IT but only partly usable in OT, where controllers and legacy hosts often cannot run it, so the aim is to protect what can be protected and record the gaps honestly."
                          },
                          {
@@ -698,7 +732,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Malware protection software and its signature updates are tested for compatibility, approved and installed promptly after release.",
+                             "hint":  "Updates to malware protection software and its signatures are tested for compatibility, approved, then installed promptly after release.",
+                             "promptQuestions":  ["How are anti-malware signature and engine updates tested before they reach control system hosts?", "Who approves an update for installation?", "How long does an update usually take from release to installation?"],
                              "rationale":  "Signature and engine updates pushed straight onto OT hosts have caused outages of their own, so automatic updating without testing is unsafe. Out-of-date protection does little, so updates have to be both tested and timely."
                          },
                          {
@@ -714,7 +749,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Patches are checked for authenticity and integrity before installation, confirming their source and that they have not been altered in transit.",
+                             "hint":  "Before a patch is installed, someone confirms where it came from and that it has not been altered on the way.",
+                             "promptQuestions":  ["Where do you get your patches from?", "How do you confirm a patch is genuine and unaltered before it is installed?", "How is that check done for patches a vendor engineer brings on site?"],
                              "rationale":  "A patch is code with deep access, so a forged or altered patch leads directly to compromise."
                          },
                          {
@@ -730,7 +766,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security patches are tested for compatibility, approved and installed in good time after release, scheduled around operational windows.",
+                             "hint":  "Security patches are tested for compatibility, approved and installed in good time after release, with installation planned around operational windows.",
+                             "promptQuestions":  ["Walk me through what happens between a security patch being released and it being installed.", "How do you test a patch before it goes onto the live system?", "What is the typical delay from release to installation, and what drives it?"],
                              "rationale":  "Patching a running plant can disrupt it, so patches have to be tested and scheduled. Leaving known vulnerable components unpatched indefinitely is also a hazard, so the patching process has to be both disciplined and timely."
                          },
                          {
@@ -746,7 +783,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The security patch status of every component is documented and kept current, showing what is patched, what is not and what has been deferred.",
+                             "hint":  "A current record shows the security patch status of every component: what is patched, what is not and what has been deferred.",
+                             "promptQuestions":  ["How do you know the patch level of each component today?", "How are deferred patches recorded?", "Pick a controller or server and show me its current patch status."],
                              "rationale":  "The asset owner cannot judge its exposure without knowing each component\u0027s patch level. An up-to-date patch status record turns patching into a managed risk decision."
                          },
                          {
@@ -762,7 +800,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "After a security patch is installed, the component is checked to confirm the patch has not reduced its security, for example by re-enabling services or resetting hardening.",
+                             "hint":  "After a security patch is installed, the component is checked to confirm it is no less secure than before, for example that no services were switched back on and no hardening was reset.",
+                             "promptQuestions":  ["What checks are done on a component after a patch goes on?", "What would tell you a patch had undone some of the hardening?", "Show me the post-patch check from a recent patch round."],
                              "rationale":  "Patches sometimes undo hardening or restore default settings, so a component can be weaker after a patch that was meant to fix it. A check after patching catches this."
                          },
                          {
@@ -778,7 +817,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where a patch will not be installed, the risk of leaving it out is assessed. If that risk is not tolerable, it is treated another way and the treatment is documented.",
+                             "hint":  "When a patch will not be installed, the risk of leaving it out is assessed. If that risk is above the tolerable level, it is treated by other means and the treatment is documented.",
+                             "promptQuestions":  ["How do you decide that a patch will not be installed?", "What do you put in place when the remaining risk is too high?", "Show me a recent deferred patch and the decision recorded for it."],
                              "rationale":  "Much of OT cannot be patched on a normal timetable, so the discipline lies in deciding, for each unpatched vulnerability, whether the remaining risk is acceptable and how to mitigate it if not. Deferrals that nobody records are how known vulnerabilities stay open for years."
                          },
                          {
@@ -794,7 +834,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "All IACS data that needs protecting is identified and classified according to its protection requirements.",
+                             "hint":  "The site identifies all IACS data that needs protecting and gives each kind a classification based on how it must be protected.",
+                             "promptQuestions":  ["How do you decide which control system data needs protecting, and at what level?", "How does your scheme treat data where tampering or loss matters more than disclosure?", "Show me how a recent set of data, such as controller backups, was classified."],
                              "rationale":  "Data cannot be protected in proportion to its value until someone has decided what matters and how much. In OT, classification has to consider the integrity and availability of operational and safety data as well as confidentiality, which IT-style schemes often overlook."
                          },
                          {
@@ -810,7 +851,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The confidentiality of IACS data is protected in line with its classification and the risk of disclosure.",
+                             "hint":  "IACS data is kept from disclosure to the degree its classification and the risk of it leaking call for.",
+                             "promptQuestions":  ["How does protection differ between your classification levels?", "Where are network diagrams and control logic stored, and who can read them?", "Walk me through how a sensitive drawing was last shared with a contractor."],
                              "rationale":  "Some OT data, such as network diagrams, control logic and credentials, is exactly what an attacker needs to plan an attack."
                          },
                          {
@@ -826,7 +868,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where safety systems are used, safety configuration can be changed only while configuration mode is enabled, and the mode is enabled only when a change is needed.",
+                             "hint":  "Where there are safety systems, their configuration can be changed only while a configuration mode is switched on, and that mode is switched on only when a change is needed.",
+                             "promptQuestions":  ["Who can put the safety system into configuration mode, and how do they do it?", "How do you confirm the system is back in its run state after a change?", "How have you checked that the configuration cannot be changed with the mode switched off?"],
                              "rationale":  "A safety system that can be reconfigured at any time can be pushed into a dangerous state, whether by an attacker or by mistake. Allowing changes only in a deliberately enabled mode protects safety directly."
                          },
                          {
@@ -842,7 +885,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS data retention is managed across the whole lifecycle, and data that is no longer needed is purged securely.",
+                             "hint":  "How long IACS data is kept is managed at every stage of its life, and data that is no longer needed is purged securely.",
+                             "promptQuestions":  ["How do you decide how long different kinds of control system data are kept?", "What happens to the data on a controller, HMI or disk when it is taken out of service?", "Show me a recent case where old data or equipment was disposed of."],
                              "rationale":  "Data kept indefinitely becomes a liability, and data purged carelessly can leak operational detail through decommissioned equipment and media. A retention policy puts both keeping and disposing of data under control."
                          },
                          {
@@ -858,7 +902,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Commonly accepted cryptographic mechanisms are used in the IACS where they are warranted, chosen with the performance and compatibility limits of OT devices in mind.",
+                             "hint":  "Where the risk warrants it, the IACS uses widely accepted cryptography, chosen with the speed and compatibility limits of OT devices in mind.",
+                             "promptQuestions":  ["Where in the control system do you use encryption or digital signatures today?", "How do you decide that a device or link needs cryptography?", "How do you find out when an algorithm you rely on is no longer accepted?"],
                              "rationale":  "Cryptography protects data and authenticates the parties to a connection. OT devices vary widely in what they can support, and forcing cryptography onto them can disrupt real-time behaviour. Accepted mechanisms should therefore be used where the device can support them and the risk calls for them."
                          },
                          {
@@ -874,7 +919,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where keyed cryptography is approved, the keys are managed through their use, protection and enforced lifetime, following practices accepted in both the industrial and security communities.",
+                             "hint":  "Once keyed cryptography is approved for use, its keys are managed: how they are used, how they are protected and an enforced lifetime, following practice accepted in both industry and the security world.",
+                             "promptQuestions":  ["Who looks after the cryptographic keys and certificates on your control systems?", "What stops a key being used beyond its set lifetime?", "Walk me through the last time a key or certificate was replaced."],
                              "rationale":  "Encryption is only as strong as its keys, and badly stored or never-rotated keys are a common failure that often goes unnoticed."
                          },
                          {
@@ -890,7 +936,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The integrity of IACS data, at rest and in transit, is protected against electronic and physical compromise in line with the risks. In OT this often matters more than keeping data secret.",
+                             "hint":  "IACS data, both stored and moving across the network, is protected from being altered by electronic or physical means, to the degree the risks require. In OT this often matters more than secrecy.",
+                             "promptQuestions":  ["Which data would do the most harm if it were altered, such as setpoints or logic?", "How would you know if a controller program had been changed without approval?", "How is data passing between controllers and HMIs protected from tampering?"],
                              "rationale":  "In control systems, altered data can drive wrong actions with physical consequences, so integrity often comes before confidentiality. Operators can trust what the system reports and does only if integrity is protected and tampering can be detected."
                          },
                          {
@@ -906,7 +953,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS-specific identifiers, authenticators and roles are assigned to every user, where users include people, software processes and devices.",
+                             "hint":  "Every user of the IACS gets its own identifier, means of authentication and role specific to the IACS. Users here include software processes and devices as well as people.",
+                             "promptQuestions":  ["How do people, services and devices get their identities on the control system?", "Where are shared or generic accounts still in use, and why?", "Show me the account list for one system and who each account belongs to."],
                              "rationale":  "Accountability starts with identity. OT has many shared and anonymous accounts that make it impossible to say who did what. Separate identities for people, services and devices are the basis for all access control."
                          },
                          {
@@ -922,7 +970,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Identifiers, authenticators, roles and access rights are removed or disabled promptly for any user, service or device that no longer needs access.",
+                             "hint":  "When a person, service or device no longer needs access, its identifiers, credentials, roles and rights are removed or disabled promptly.",
+                             "promptQuestions":  ["What happens to someone\u0027s control system access when they leave or change job?", "How do you find contractor and vendor accounts that are no longer needed?", "Show me a recent leaver and when their IACS access was removed."],
                              "rationale":  "Orphaned accounts are a common way in, and OT environments often leave old operator, contractor and vendor accounts active long after they are needed."
                          },
                          {
@@ -938,7 +987,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Identities and access rights that essential operations depend on, such as operator accounts, are set up so they are not disabled automatically.",
+                             "hint":  "Accounts and rights that essential operations rely on, such as operator logins, are set up so that no automatic rule disables them.",
+                             "promptQuestions":  ["Which accounts does the process depend on to keep running?", "How are those accounts kept out of automatic disabling while still being controlled?", "What would happen if an operator account were disabled in the middle of a shift?"],
                              "rationale":  "Controls that disable accounts automatically can lock operators out at the worst moment, and in OT that is a safety and availability problem. This requirement protects the accounts the process cannot run without."
                          },
                          {
@@ -954,7 +1004,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Access rights are assigned to and removed from IACS roles and users through a defined process, and reviewed so they stay matched to what each role needs.",
+                             "hint":  "A defined process governs how IACS access rights are given to and taken from roles and users, with reviews that keep each role\u0027s rights matched to what it needs.",
+                             "promptQuestions":  ["Who approves a new access right on the control system?", "How often are access rights reviewed, and by whom?", "Show me the outcome of the last access review and what changed as a result."],
                              "rationale":  "Access builds up as people change jobs, and entitlements that are never reviewed grow beyond what people need. A regular assignment and review cycle keeps rights in line with current duties."
                          },
                          {
@@ -970,7 +1021,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Users, including services and devices, hold only the access rights they need for their assigned tasks.",
+                             "hint":  "Each person, service and device holds only the access rights its assigned tasks need.",
+                             "promptQuestions":  ["How do you decide what rights an operator role needs compared with an engineer?", "How do you check that accounts have not gathered more rights than their tasks need?", "Can you show me the rights held by one service account and what it uses them for?"],
                              "rationale":  "Excess access makes any compromise worse, and OT accounts often hold far more privilege than their tasks require."
                          },
                          {
@@ -986,7 +1038,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Software services are identified and authenticated before they run.",
+                             "hint":  "Software services are identified and authenticated before they are allowed to run.",
+                             "promptQuestions":  ["How does a system tell a genuine service from one that has been swapped or added?", "How is service authentication handled on older hosts that cannot support it?", "Show me how one service on a server is checked before it starts."],
                              "rationale":  "An unauthenticated service lets malicious code pass itself off as a legitimate function."
                          },
                          {
@@ -1002,7 +1055,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Software services cannot log in interactively, so a service account cannot be used to open a session for a person.",
+                             "hint":  "Service accounts are barred from interactive login, so nobody can use one to open a session as a person.",
+                             "promptQuestions":  ["How are your service accounts stopped from logging in interactively?", "How would you find out if someone had logged in with a service account?", "Show me the settings for one service account on an engineering workstation."],
                              "rationale":  "Service accounts with interactive login rights are a well-known way for attackers to gain a foothold under a trusted identity. Removing those rights closes that route."
                          },
                          {
@@ -1018,7 +1072,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Every human user is identified and authenticated on every interface they can use to reach the IACS, including device logins, application interfaces such as web services, file transfer and OPC, and remote desktop.",
+                             "hint":  "People are identified and authenticated on every route into the IACS: device logins, application interfaces such as web services, file transfer or OPC, and remote desktop.",
+                             "promptQuestions":  ["Which ways can someone reach the control system apart from the console login?", "How do your file transfer or OPC interfaces check who is connecting?", "Which interfaces, if any, allow access without a login?"],
                              "rationale":  "Every unauthenticated interface allows anonymous access, and OT systems expose many interfaces beyond the console login. Covering all of them is needed for full accountability."
                          },
                          {
@@ -1034,7 +1089,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Multifactor authentication is used for remote interactive login to devices that support it, and for devices in publicly accessible areas.",
+                             "hint":  "Multifactor authentication is required for remote interactive logins to devices that support it, and for devices placed in publicly accessible areas.",
+                             "promptQuestions":  ["How do people log in remotely to the control system today?", "Which remote access routes still rely on a password alone?", "How are logins handled on devices that members of the public can get to?"],
                              "rationale":  "Stolen single credentials do the most damage at remote and publicly reachable logins, and these are the points this requirement covers. MFA there makes a stolen password far less useful to an attacker."
                          },
                          {
@@ -1050,7 +1106,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Access to server applications hosted on IACS devices, including web servers, uses mutual authentication, so the server proves its identity as well as the client.",
+                             "hint":  "Connections to server applications on IACS devices, web servers included, use mutual authentication: the server proves who it is to the client as well as the other way round.",
+                             "promptQuestions":  ["Which IACS devices host web servers or other server applications?", "How does a client know it is talking to the genuine server?", "Where is one-way authentication still used, and why?"],
                              "rationale":  "With one-way authentication, a client can be fooled by an impostor server, which opens the way to interception and spoofing."
                          },
                          {
@@ -1066,7 +1123,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Where passwords are used, complexity, lifetime and reuse rules make them harder to compromise, within what each OT device supports.",
+                             "hint":  "Where passwords are used, rules on complexity, lifetime and reuse make them harder to compromise, as far as each OT device allows.",
+                             "promptQuestions":  ["What password rules apply to your control system accounts?", "Which devices cannot meet those rules, and what do you do about them?", "When were the passwords on your controllers and network switches last changed?"],
                              "rationale":  "Passwords are still the norm in much of OT, including on devices with real limitations, so the practical aim is to make them as strong as each device allows. Weak, shared and never-changed passwords are among the most exploited weaknesses in OT."
                          },
                          {
@@ -1082,7 +1140,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "There is a process for managing shared passwords and for changing and containing passwords that are disclosed or compromised.",
+                             "hint":  "There is a process for managing shared passwords, and for changing and containing any password that has been disclosed or compromised.",
+                             "promptQuestions":  ["Which shared passwords are in use, and who holds them?", "What do you do when someone who knew a shared password leaves?", "Walk me through the last time a password had to be changed because it was exposed."],
                              "rationale":  "Shared passwords are common in OT and rarely changed, so one disclosure can expose many systems at once. A defined response to a compromised password limits the damage."
                          },
                          {
@@ -1098,7 +1157,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Users are shown login information, such as details of their last login, so they can spot use of their account that was not theirs.",
+                             "hint":  "At login, users see information such as when they last logged in, so they can tell if someone else has used their account.",
+                             "promptQuestions":  ["What does a user see about previous logins when they sign in?", "Which of your systems show nothing of the kind?", "What would an operator do if the last login shown was not theirs?"],
                              "rationale":  "The account holder is often the first person able to recognise misuse, provided the system shows enough to notice it. Showing recent login details gives the asset owner a cheap means of detection."
                          },
                          {
@@ -1114,7 +1174,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "After a failed login, the system shows as little as possible that would help an attacker, and does not say whether the username or the password was wrong.",
+                             "hint":  "A failed login gives away as little as possible. In particular, the message does not say whether the username or the password was wrong.",
+                             "promptQuestions":  ["What message appears on your HMIs and servers when a login fails?", "How have you checked the login messages on device web pages and remote access?", "Can you show me a failed login on one system?"],
                              "rationale":  "Detailed failure messages let attackers find valid accounts and refine their guesses. Keeping failure messages uninformative slows that reconnaissance."
                          },
                          {
@@ -1130,7 +1191,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Accounts are locked after a set number of consecutive failed logins, for a defined period or until an administrator unlocks them, with the threshold weighed against operational risk.",
+                             "hint":  "After a set number of failed logins in a row, the account locks for a set time or until an administrator releases it. The limit is chosen with operational risk in mind.",
+                             "promptQuestions":  ["How many failed attempts lock an account, and for how long?", "How did you set the limit for operator accounts, where a lockout could stop someone acting?", "What happens if an operator locks themselves out on a night shift?"],
                              "rationale":  "Unlimited login attempts allow brute-force guessing, while aggressive lockout can deny an operator access when it is needed, so the threshold has to be set with the operational context in mind."
                          },
                          {
@@ -1146,7 +1208,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "User sessions are protected from hijacking and unauthorised modification once established.",
+                             "hint":  "Once a user session is open, it is protected from being hijacked or changed without authorisation.",
+                             "promptQuestions":  ["How are remote and web sessions to the control system protected after login?", "Which protocols in use carry sessions without any protection?", "How would you know if a session had been taken over?"],
                              "rationale":  "An authenticated session is a trusted channel. If it can be hijacked or altered, the authentication that opened it counts for little, so the session has to stay protected until it ends."
                          },
                          {
@@ -1162,7 +1225,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The number of concurrent sessions any single user, service or device can hold on each interface is limited.",
+                             "hint":  "On each interface, there is a limit on how many sessions any one user, service or device can hold at the same time.",
+                             "promptQuestions":  ["How many sessions can one account have open at once on your systems?", "Where have no limits been set?", "How would you spot the same account logged in from two places?"],
                              "rationale":  "Without a limit, a stolen identity can be used in many places at once, which also makes detection harder."
                          },
                          {
@@ -1178,7 +1242,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Screens lock on request or after a set idle period and need re-authentication to unlock, except where locking would create greater risk to the IACS, such as an operator who needs immediate control.",
+                             "hint":  "Screens lock on request or after a set idle time and the user must log in again to carry on. The exception is where locking would put the IACS at greater risk, such as an operator who needs instant control.",
+                             "promptQuestions":  ["What idle time is set before screens lock?", "Which screens are deliberately set never to lock, and who decided that?", "How are operator stations without a screen lock protected in other ways?"],
                              "rationale":  "An unattended, unlocked HMI is easy to misuse, but a screen that locks at the wrong moment can block an urgent operator action. The requirement therefore allows an exception where locking would increase the risk to the process."
                          },
                          {
@@ -1194,7 +1259,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "All components connected to the IACS are identified and authenticated before they are trusted on the network.",
+                             "hint":  "Every component connected to the IACS is identified and authenticated before it is trusted on the network.",
+                             "promptQuestions":  ["What stops someone plugging an unknown device into a control network?", "How do your systems confirm a device is the one it claims to be?", "Walk me through what happened the last time a new device was added."],
                              "rationale":  "Without component authentication, rogue or spoofed devices can join the network and be trusted, which gives direct access to control networks."
                          },
                          {
@@ -1210,7 +1276,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The access rights assigned to each user are enforced by the systems they use.",
+                             "hint":  "The systems themselves enforce the access rights assigned to each user, so nobody can do more on them than their rights allow.",
+                             "promptQuestions":  ["How do your control systems stop a user doing more than their role allows?", "Which systems let any logged-in user do everything?", "Can you show me an operator account attempting an engineering task?"],
                              "rationale":  "Rights that are assigned and not enforced exist only on paper, and OT systems often let an authenticated user do far more than their role allows. Least privilege and role assignment take effect on the running system only when the rights are enforced."
                          },
                          {
@@ -1226,7 +1293,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Duties are separated so that no single IACS user holds more privilege than needed and no one person can carry out sensitive functions alone.",
+                             "hint":  "Duties are split so that no IACS user holds more privilege than needed and no one person can carry out a sensitive function alone.",
+                             "promptQuestions":  ["Which sensitive tasks need more than one person, such as changing logic and approving it?", "Who holds both administrator and engineering rights, and why?", "How do you split duties when the site has only a few engineers?"],
                              "rationale":  "Concentrated privilege makes insider abuse and the compromise of a single account far more dangerous. Separating duties limits what any one identity can do alone, whether its owner is honest or the account has been taken over."
                          },
                          {
@@ -1242,7 +1310,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Actions that could seriously affect the industrial process need approval from two or more users, except where not acting could cause greater harm.",
+                             "hint":  "Actions that could seriously affect the industrial process need approval from at least two people, unless holding back would cause more harm.",
+                             "promptQuestions":  ["Which actions on the process need a second person to approve them?", "How have you defined the cases where waiting for approval would be more dangerous?", "Walk me through a recent action that needed two approvals."],
                              "rationale":  "For actions that could damage the process or hurt people, a second approver guards against both error and coercion. The safety exception means an approval step must never stop a necessary protective action."
                          },
                          {
@@ -1258,7 +1327,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Any operation that needs elevated rights, including supervisor overrides, requires the user to elevate privilege explicitly, with no silent or standing elevation.",
+                             "hint":  "Anything that needs higher rights, supervisor overrides included, requires the user to raise their privilege on purpose. No account gains elevated rights silently or holds them all the time.",
+                             "promptQuestions":  ["How does an engineer get administrator rights when a task needs them?", "Which accounts hold elevated rights permanently?", "How are supervisor overrides recorded, and who reviews them?"],
                              "rationale":  "Standing elevated privilege is a large risk that is easy to overlook, and overrides that leave no trace cannot be controlled or reviewed. Explicit elevation keeps high-privilege actions visible and accountable."
                          },
                          {
@@ -1274,7 +1344,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Detected IACS security events are reported, logged, analysed and responded to, immediately or later, so security management has the information it needs. The other requirements in this element expand on this one.",
+                             "hint":  "Security events detected on the IACS are reported, logged, analysed and acted on, at once or later, so those managing security have what they need. The other requirements in this element add the detail.",
+                             "promptQuestions":  ["Walk me through what happens after a security event is detected on the control system.", "Who looks at the events and decides what to do?", "Tell me about the last event that led to action."],
                              "rationale":  "An organisation cannot respond to events it never detects, and OT has historically had little visibility of security events. When detection, logging and response work together, a compromise that would have gone unseen becomes an incident that can be managed."
                          },
                          {
@@ -1290,7 +1361,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS security events reach the people and systems that need them quickly enough for them to act.",
+                             "hint":  "Security events on the IACS reach the people and systems that need them fast enough for them to act.",
+                             "promptQuestions":  ["Who is told when a security event is detected, and how?", "How long does an alert on the control network take to reach someone?", "What happens to alerts raised outside working hours?"],
                              "rationale":  "A detected event that is never reported might as well have gone undetected, and in OT a delay can let an incident spread."
                          },
                          {
@@ -1306,7 +1378,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security events are reported through interfaces commonly accepted in the industrial and security communities.",
+                             "hint":  "Security events are sent out through interfaces that are widely accepted in industry and security practice.",
+                             "promptQuestions":  ["How do events from your control systems get to your monitoring tools or SOC?", "Which systems use custom or vendor-only formats for their events?", "Which systems cannot send their events anywhere?"],
                              "rationale":  "Common interfaces let OT events feed into wider monitoring and IT security operations without fragile custom integration, so detection can extend beyond a single system."
                          },
                          {
@@ -1322,7 +1395,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS security events are written to one or more event or audit logs that are protected from tampering and kept for an adequate period.",
+                             "hint":  "Security events on the IACS are recorded in one or more event or audit logs, which are protected from tampering and kept for long enough.",
+                             "promptQuestions":  ["Which systems keep security logs, and where are they stored?", "Who can change or delete the logs?", "How long are logs kept, and how was that period chosen?"],
                              "rationale":  "Logs are the raw material for detection and investigation. Logs that are unprotected or kept only briefly may be altered or gone by the time an incident has to be reconstructed."
                          },
                          {
@@ -1338,7 +1412,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Log entries hold enough information to support non-repudiation and analysis across systems by time, recording who or what did what, and when.",
+                             "hint":  "Each log entry carries enough detail to show who or what did what and when, so actions can be attributed and events lined up in time across systems.",
+                             "promptQuestions":  ["What does a typical log entry on your systems record?", "How do you keep clocks in step so events from different systems line up?", "Show me a log entry and tell me who made the change."],
                              "rationale":  "Log entries with too little detail cannot be tied to the people or systems involved or placed in sequence across systems, which makes investigation very difficult."
                          },
                          {
@@ -1354,7 +1429,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Security audit and event logs can be accessed for analysis through commonly accepted interfaces.",
+                             "hint":  "Security audit and event logs can be reached for analysis through widely accepted interfaces.",
+                             "promptQuestions":  ["How does someone get at the logs on a controller or HMI during an investigation?", "Which logs can only be read on the device itself?", "Show me how you would pull last week\u0027s logs from one system."],
                              "rationale":  "Logs that cannot be reached and read by standard means tend to go unused, and then they add nothing to detection or response."
                          },
                          {
@@ -1370,7 +1446,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "IACS security events are analysed promptly to identify and characterise attacks, compromises and incidents.",
+                             "hint":  "Security events are analysed promptly to work out whether an attack, compromise or incident is under way and what kind it is.",
+                             "promptQuestions":  ["Who reviews security events, and how soon after they occur?", "How do you decide whether an event is an incident?", "Tell me about a recent event you investigated and what you concluded."],
                              "rationale":  "Collected events are of no use until someone interprets them, and timely analysis can catch an intrusion while it is under way. Without it, the intrusion is found only after the damage is done."
                          },
                          {
@@ -1386,7 +1463,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "A current, maintained process exists for evaluating and responding to IACS security incidents, adapted to the conditions of OT.",
+                             "hint":  "There is a current, maintained process for assessing and responding to IACS security incidents, written for OT conditions.",
+                             "promptQuestions":  ["How does your incident response plan deal with systems you cannot shut down?", "Who from operations takes part when an incident is declared?", "When did you last exercise the plan, and what changed afterwards?"],
                              "rationale":  "OT incident response differs from IT because safety and availability come first and taking a system offline may not be possible. A rehearsed process designed for OT keeps the response from making the incident worse."
                          },
                          {
@@ -1402,7 +1480,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Existing and newly found IACS vulnerabilities are identified and dealt with promptly, each one tracked until it is resolved or its risk is accepted.",
+                             "hint":  "Known and newly found IACS vulnerabilities are identified and dealt with promptly. Each one is tracked until it is fixed or its risk is accepted.",
+                             "promptQuestions":  ["How do you hear about new vulnerabilities in the products on your site?", "Who decides whether a vulnerability is fixed or its risk accepted?", "Show me a vulnerability you are tracking and where it stands."],
                              "rationale":  "New vulnerabilities appear all the time, and in OT they often cannot be patched quickly. A process that tracks each one to a decision stops them piling up unmanaged, and it links directly to risk management and patching."
                          },
                          {
@@ -1418,7 +1497,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "A current disaster recovery plan, business continuity plan or both are in place. They cover disaster scenarios, the handling of failures and how the required level of operational continuity is maintained, and they treat a cyber incident as one of the scenarios.",
+                             "hint":  "A current disaster recovery plan, business continuity plan or both are in place. They cover disasters, handling failures and keeping the required level of operation going, with a cyber incident as one of the scenarios.",
+                             "promptQuestions":  ["Which cyber scenarios does your continuity plan cover?", "How would you keep the plant running if the control network were unavailable?", "When was the plan last tested, and what did it show?"],
                              "rationale":  "A cyber attack can stop a plant as surely as a fire or flood, and continuity plans written before that was widely recognised often leave it out. A current plan returns the process to a safe, running state after serious disruption."
                          },
                          {
@@ -1434,7 +1514,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS is protected from failures caused by power problems, capacity or processing overload, hardware faults and deliberate denial of service, with remediation such as device replacement planned in advance.",
+                             "hint":  "The IACS is protected against failures from power problems, capacity or processing overload, hardware faults and deliberate denial of service. Fixes such as replacing a device are planned in advance.",
+                             "promptQuestions":  ["What happens to the control system if mains power fails?", "How do you know when a network or server is close to its capacity?", "Which spares do you hold, and how long would a failed controller take to replace?"],
                              "rationale":  "Availability is the top priority in OT, and it can be lost to a power failure or an overloaded link as easily as to an attack. Managing these failures, with spares and replacement plans in place, keeps the process running."
                          },
                          {
@@ -1450,7 +1531,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "If normal operation cannot continue after a detected security compromise, the IACS goes to a state decided in advance.",
+                             "hint":  "If the IACS cannot keep running normally after a security compromise is detected, it moves to a state decided in advance.",
+                             "promptQuestions":  ["What state should the process go to if normal control had to stop after a cyber attack?", "How do operators know when to move the plant to that state?", "When was moving to that state last tested?"],
                              "rationale":  "An unplanned collapse after a compromise can be dangerous, while a predetermined safe state protects people and equipment. Defining that state in advance means the safety and availability decision is taken when there is time to think."
                          },
                          {
@@ -1466,7 +1548,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS is backed up at regular intervals so it can be recovered to a stable state.",
+                             "hint":  "The IACS is backed up at regular intervals so it can be brought back to a stable state.",
+                             "promptQuestions":  ["What do you back up across the control system, including controller logic and configuration?", "How often does each backup run?", "Which systems are not backed up, and why?"],
                              "rationale":  "Backups are the last resort when prevention fails. Without them, OT recovery can mean rebuilding controllers and logic from scratch under pressure. With regular backups, recovery becomes a restore."
                          },
                          {
@@ -1482,7 +1565,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The backup process does not disturb normal IACS operation.",
+                             "hint":  "Taking backups does not disturb the normal running of the IACS.",
+                             "promptQuestions":  ["When do backups run, and how did you choose that time?", "How did you check that a backup does not slow the network or the servers?", "Tell me about any time a backup affected the process."],
                              "rationale":  "A backup job that uses too many resources or touches live systems at the wrong time can cause the outage it is meant to help recover from."
                          },
                          {
@@ -1498,7 +1582,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The integrity of backup data is checked when the backup completes and periodically afterwards, to confirm the backup can be used.",
+                             "hint":  "Backup data is checked for integrity when each backup finishes and again from time to time afterwards, to confirm it can still be used.",
+                             "promptQuestions":  ["How do you know a backup completed without errors?", "How often do you check that older backups are still readable?", "When did a check last find a bad backup?"],
                              "rationale":  "Corrupted or incomplete backups are often discovered only at the moment of recovery, when it is too late."
                          },
                          {
@@ -1514,7 +1599,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "Backup media is handled and stored securely, protecting its integrity, authenticity and availability as well as the confidentiality of its contents.",
+                             "hint":  "Backup media is handled and stored securely, so it stays intact, genuine and available, and its contents stay confidential.",
+                             "promptQuestions":  ["Where are your backups kept, and who can get to them?", "How are backups protected when they leave site?", "How would you know if a backup had been altered?"],
                              "rationale":  "A backup is a full copy of the system, so badly stored media is a recovery risk and an attractive target for theft. Careful handling protects recovery and stops the backup becoming a source of leaks."
                          },
                          {
@@ -1530,7 +1616,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                             "gotchas":  ""
                                         },
                              "allowNA":  true,
-                             "hint":  "The IACS can be restored from backup to a stable state in good time, and restoration is practised.",
+                             "hint":  "The IACS can be restored from backup to a stable state in good time, and restores are practised.",
+                             "promptQuestions":  ["How long would it take to restore a failed controller or server from backup?", "When did you last do a test restore, and what did you learn?", "Who can carry out a restore if your usual engineer is away?"],
                              "rationale":  "A backup that cannot be restored promptly is little better than none, and in OT the recovery time often decides how much an incident costs. Proven, timely restoration limits how long a serious incident keeps the plant down."
                          }
                      ],

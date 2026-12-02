@@ -2169,6 +2169,9 @@ tr.plan-row:focus { outline: 2px solid var(--brand-blue); outline-offset: -2px; 
 .ml-re-block { margin-top: 18px; padding: 12px 0 0 16px; border-top: 1px solid var(--border); border-left: 3px solid var(--border); }
 .ml-re-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
 .ml-re-above { color: var(--near); font-size: 12.5px; margin: 6px 0 0; }
+/* Example questions to ask (list row and wizard). */
+.ml-questions-wrap { margin: 8px 0 6px; }
+.ml-questions-wrap .ml-questions { margin-top: 6px; }
 
 /* Evidence reuse: two quiet links under every Evidence box, and the picker
    they open beneath it. */
