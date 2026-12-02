@@ -265,11 +265,12 @@ window.addEventListener("DOMContentLoaded", function () {
     var addOwn = Array.prototype.filter.call(evCard.querySelectorAll(".req-add-note"),
       function (b) { return /Add evidence specific/.test(b.textContent); })[0];
     ok(!!addOwn, "the zone's own evidence box is offered rather than shown");
-    ok(!evCard.querySelector(".req-controls > .field > textarea"),
+    // The zone's evidence box sits in its .ev-field (with the reuse tools).
+    ok(!evCard.querySelector(".req-controls > .field > .ev-field > textarea"),
        "so no empty box sits under the shared text");
     addOwn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     evCard = document.getElementById("main").querySelector('.req[data-req-id="SR1.1"]');
-    var ownBox = evCard.querySelector(".req-controls > .field > textarea");
+    var ownBox = evCard.querySelector(".req-controls > .field > .ev-field > textarea");
     ok(!!ownBox && (ownBox.value || "") === "",
        "opening it gives an empty box, so the shared answer is not forked");
     ok(/optional/.test(ownBox.getAttribute("placeholder") || ""),

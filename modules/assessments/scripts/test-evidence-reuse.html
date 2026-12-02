@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><title>Evidence reuse: from the register, or from another requirement</title></head>
+<body>
+<pre id="out">running</pre>
+<!--
+  Under every Evidence box (list views and guided wizards, every family):
+  "Add from the evidence register" and "Copy from another requirement". Both
+  add plain text to the box through its own change handler, so the saved
+  answer is an ordinary evidence string and the file format is unchanged.
+-->
+<script src="harness.js"></script>
+<script>H.app(); H.dom();</script>
+<script>
+H.test(function (ok) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+
+  function box(id) { return main.querySelector('[data-req-id="' + id + '"] .ev-field'); }
+  function tool(field, kind) { return field.querySelector('.ev-tool[data-ev="' + kind + '"]'); }
+  function pop() { return main.querySelector(".ev-pop"); }
+  function items() { return pop() ? Array.prototype.slice.call(pop().querySelectorAll(".ev-item")) : []; }
+  function fresh(id) { E.newProject(); A.UI.__forgetWizardPlaces(); E.activateInstrument(id); }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    // ---- from the register ----------------------------------------------------
+    fresh("iec-62443-2-4");
+    var tid = E.state.activeTargetId, br = "SP.01.01-BR", re = "SP.01.01-RE1";
+    var basis = E.getBasisOfAssessment();
+    basis.documents.push({ title: "Patch procedure", reference: "PP-3", date: "2026-11-20" });
+    basis.documents.push({ title: "", reference: "", date: "" });   // a blank row is not offered
+    basis.interviews.push({ name: "J. Smith", role: "OT lead", date: "" });
+    basis.observations.push({ name: "SCADA HMI", method: "" });
+    A.UI.go("ml-wizard");
+
+    var f = box(br);
+    ok(!!f && !!tool(f, "register") && !!tool(f, "same"), "the wizard's Evidence box offers both");
+    tool(f, "register").click();
+    ok(!!pop(), "the register opens under the box");
+    var labels = items().map(function (b) { return b.querySelector(".ev-item-main").textContent; });
+    ok(labels.length === 3, "every filled register row is offered, a blank one is not", labels.join(" | "));
+    ok(labels.indexOf("Document: Patch procedure (PP-3, 2026-11-20)") !== -1 && labels.indexOf("Interview: J. Smith (OT lead)") !== -1 && labels.indexOf("Observed: SCADA HMI") !== -1,
+       "each reads as a line of evidence", labels.join(" | "));
+    ok(/Documents/.test(pop().textContent) && /People interviewed/.test(pop().textContent) && /Systems observed/.test(pop().textContent), "grouped as in the register");
+
+    var filt = pop().querySelector(".ev-filter");
+    filt.value = "smith"; filt.dispatchEvent(new Event("input"));
+    ok(items().length === 1, "the filter narrows the list");
+    filt.value = ""; filt.dispatchEvent(new Event("input"));
+
+    items()[0].click();
+    var ta = f.querySelector("textarea");
+    ok(ta.value === "Document: Patch procedure (PP-3, 2026-11-20)", "picking one adds it to the box", ta.value);
+    ok((E.findResponse(tid, br) || {}).evidence === ta.value, "and saves it as the requirement's evidence, as typing does");
+    ok(!pop(), "and the picker closes");
+
+    tool(f, "register").click();
+    items()[0].click();
+    ok(ta.value === "Document: Patch procedure (PP-3, 2026-11-20)", "the same entry is not added twice");
+
+    // A missing entry is added to the register where it is used.
+    tool(f, "register").click();
+    var kind = pop().querySelector(".ev-new-kind"), name = pop().querySelector(".ev-new-name");
+    kind.value = "documents"; name.value = "Remote access policy";
+    Array.prototype.filter.call(pop().querySelectorAll(".ev-new button"), function (b) { return /^Add$/.test(b.textContent); })[0].click();
+    ok(basis.documents.some(function (d) { return d.title === "Remote access policy" && d.reference === "" && d.date === ""; }), "a new document goes into the register");
+    ok(ta.value.split("\n").length === 2 && /Document: Remote access policy$/.test(ta.value), "and onto this requirement, on a line of its own", ta.value);
+    ok((E.findResponse(tid, br) || {}).evidence === ta.value, "saved");
+
+    // ---- from another requirement ---------------------------------------------
+    var g = box(re);
+    tool(g, "same").click();
+    var cands = items();
+    ok(cands.length === 1 && /^SP\.01\.01/.test(cands[0].querySelector(".ev-item-main").textContent), "another requirement's evidence is offered, under its code", cands[0] && cands[0].textContent);
+    ok(/Remote access policy/.test(cands[0].querySelector(".ev-item-sub").textContent), "with the evidence shown");
+    cands[0].click();
+    ok((E.findResponse(tid, re) || {}).evidence === (E.findResponse(tid, br) || {}).evidence, "copying gives the enhancement the same evidence text");
+    ok(g.querySelector("textarea").value === E.findResponse(tid, re).evidence, "in its own box, where it can be edited for this one");
+
+    // Same group first, then the instrument's order.
+    E.setResponse(tid, "SP.05.01-BR", { evidence: "SIS register" });
+    E.setResponse(tid, "SP.01.05-BR", { evidence: "Named contact list" });
+    A.UI.go("ml-wizard");
+    tool(box(re), "same").click();
+    var codes = items().map(function (b) { return b.querySelector(".ev-item-main").textContent.split(/\s+/)[0]; });
+    ok(codes.length === 3 && /^SP\.05/.test(codes[2]), "requirements in the same area come first", codes.join(", "));
+
+    // Closing.
+    var kd = new KeyboardEvent("keydown", { key: "Escape", bubbles: true });
+    pop().dispatchEvent(kd);
+    ok(!pop(), "Escape closes the picker");
+    tool(box(re), "same").click(); tool(box(re), "same").click();
+    ok(!pop(), "so does its button pressed again");
+    tool(box(re), "register").click();
+    document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    ok(!pop(), "and a click elsewhere");
+
+    // Nothing new in the file.
+    var pf = JSON.parse(JSON.stringify(E.getProjectFile()));
+    var asText = JSON.stringify(pf);
+    var resp = (E.findResponse(tid, re));
+    ok(typeof resp.evidence === "string" && Object.keys(resp).every(function (k) { return ["targetId", "requirementId", "applicable", "ml", "evidence", "notes", "state", "band", "unknown", "capture"].indexOf(k) !== -1 || !/ev|ref|link/i.test(k); }),
+       "the answer is an ordinary evidence string, with no link stored", Object.keys(resp).join(","));
+    ok(asText.indexOf("ev-") === -1 && basis.documents.every(function (d) { return Object.keys(d).join() === "title,reference,date"; }), "and register rows keep their usual fields");
+
+    // ---- every family's Evidence boxes carry it --------------------------------
+    var VIEWS = [
+      { id: "ncsc-caf", views: [["caf-wizard"], ["caf-principle", function () { return E.getCAFPrinciples()[0].id; }]] },
+      { id: "nis2-assessment", views: [["nis2-wizard"], ["nis2-category", function () { return E.getNIS2Categories()[0].id; }]] },
+      { id: "iec-62443-2-1-2010", views: [["csms-wizard"], ["csms-category", function () { return E.getCSMSCategories()[0].id; }]] },
+      { id: "iec-62443-2-1-2024", views: [["ml-wizard"], ["ml-element", function () { return E.getMLElements()[0].id; }]] },
+      { id: "iec-62443-3-3", views: [["sl-wizard"], ["fr", function () { return E.state.taxonomy.frs[0].id; }]] },
+      { id: "risk-appetite", views: [["ra-wizard"]] },
+      { id: "eu-cra", views: [["cra-wizard"], ["cra-layer", function () { return E.getCRALayers()[0].id; }]] }
+    ];
+    VIEWS.forEach(function (c) {
+      fresh(c.id);
+      c.views.forEach(function (v) {
+        A.UI.go(v[0], v[1] ? v[1]() : null);
+        var fields = main.querySelectorAll(".ev-field");
+        var tas = Array.prototype.filter.call(main.querySelectorAll("textarea"), function (t) { return t.closest(".ev-field"); });
+        ok(fields.length > 0 && tas.length === fields.length, c.id + " " + v[0] + ": its Evidence boxes carry the tools (" + fields.length + ")");
+      });
+    });
+
+    // In a list view, a pick saves on the requirement it sits under.
+    fresh("ncsc-caf"); tid = E.state.activeTargetId;
+    E.getBasisOfAssessment().interviews.push({ name: "A. Jones", role: "Site manager", date: "" });
+    var p0 = E.getCAFPrinciples()[0].id;
+    A.UI.go("caf-principle", p0);
+    var firstOut = E.getCAFOutcomesByPrinciple(p0)[0].id;
+    var lf = box(firstOut);
+    tool(lf, "register").click();
+    items()[0].click();
+    ok((E.findResponse(tid, firstOut) || {}).evidence === "Interview: A. Jones (Site manager)", "in the CAF list view it saves on that outcome", (E.findResponse(tid, firstOut) || {}).evidence);
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+  }
+});
+</script>
+</body></html>

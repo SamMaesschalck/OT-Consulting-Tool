@@ -3458,7 +3458,7 @@ window.App.UI = (function () {
         var ta = h("textarea", { placeholder: req.evidencePrompt || "Evidence for the maturity level selected." });
         ta.value = resp.evidence || "";
         ta.addEventListener("change", function () { E.setResponse(tid, req.id, { evidence: ta.value }); });
-        return ta;
+        return evidenceField(ta, req.id);
       })()
     ]));
     body.push(h("div", { class: "field" }, [
@@ -3651,7 +3651,7 @@ window.App.UI = (function () {
     var body = [header, reqEl, guidePanel, row];
     body.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return evidenceField(ta, item.id); })()
     ]));
     body.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -3961,7 +3961,7 @@ window.App.UI = (function () {
     ]));
     kids.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return evidenceField(ta, item.id); })()
     ]));
     kids.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -4155,10 +4155,162 @@ window.App.UI = (function () {
     if (refTag) kids.push(h("div", { class: "wiz-ctx-block" }, [ h("div", { class: "wiz-ctx-label", text: "Reference" }), h("div", { class: "wiz-ctx-maps" }, [ h("span", { class: "wiz-ctx-tag", text: refTag }) ]) ]));
     return h("div", { class: "wizard-context" }, kids);
   }
+  // ---- evidence reuse --------------------------------------------------------
+  // Under each Evidence box: add an entry from this assessment's evidence
+  // register (adding a new one there if it is missing), or copy the evidence
+  // already written for another requirement. Both only add plain text to the
+  // box, through its own change handler: nothing is linked and nothing new is
+  // stored, so the project file, older copies of the tool and every export
+  // read the answer exactly as before. Each requirement keeps its own
+  // evidence text, so the reused text can be edited for this one.
+  var evPicker = null;   // { wrap, kind, close } while a picker is open
+  function evidenceField(ta, reqId) {
+    var wrap = h("div", { class: "ev-field" }, [ta]);
+    function toggle(kind) {
+      var same = evPicker && evPicker.wrap === wrap && evPicker.kind === kind;
+      if (evPicker) evPicker.close();
+      if (!same) openEvidencePicker(wrap, ta, reqId, kind);
+    }
+    wrap.appendChild(h("div", { class: "ev-tools" }, [
+      h("button", { type: "button", class: "ev-tool", "data-ev": "register", onClick: function () { toggle("register"); }, text: "Add from the evidence register" }),
+      h("button", { type: "button", class: "ev-tool", "data-ev": "same", onClick: function () { toggle("same"); }, text: "Copy from another requirement" })
+    ]));
+    return wrap;
+  }
+  // Adds a line to the box and saves it the way typing does. Text already in
+  // the box is not added twice.
+  function appendEvidence(ta, text) {
+    text = String(text || "").trim();
+    if (!text) return false;
+    var cur = ta.value || "";
+    if (cur.indexOf(text) !== -1) return false;
+    ta.value = cur.replace(/\s+$/, "") + (cur.trim() ? "\n" : "") + text;
+    ta.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+  var EV_KINDS = [
+    { kind: "documents", group: "Documents", noun: "document", key: "title",
+      text: function (r) { return "Document: " + r.title + evParts([r.reference, r.date]); },
+      blank: function (v) { return { title: v, reference: "", date: "" }; } },
+    { kind: "interviews", group: "People interviewed", noun: "person", key: "name",
+      text: function (r) { return "Interview: " + r.name + evParts([r.role, r.date]); },
+      blank: function (v) { return { name: v, role: "", date: "" }; } },
+    { kind: "observations", group: "Systems observed", noun: "system", key: "name",
+      text: function (r) { return "Observed: " + r.name + evParts([r.method]); },
+      blank: function (v) { return { name: v, method: "" }; } }
+  ];
+  function evParts(parts) {
+    var p = parts.map(function (x) { return String(x || "").trim(); }).filter(Boolean);
+    return p.length ? " (" + p.join(", ") + ")" : "";
+  }
+  // Requirement codes and titles for this assessment, in the instrument's
+  // order: the Find index, plus the risk appetite items it does not cover.
+  function evidenceIndex() {
+    var idx = instrumentSearchIndex();
+    if (!idx.length && E.state.scoringFamily === "risk-appetite-coherence") {
+      E.getRiskAppetiteSections().forEach(function (s) {
+        E.getRiskAppetiteItems(s.id).forEach(function (it) { idx.push({ id: it.id, code: it.code || it.id, label: it.title || "", groupId: s.id }); });
+      });
+    }
+    return idx;
+  }
+  // Other requirements in this assessment (and zone or site) with evidence
+  // written, those in the same group first, then in the instrument's order.
+  function evidenceCandidates(reqId) {
+    var tid = E.state.activeTargetId, idx = evidenceIndex(), byId = {}, pos = {};
+    idx.forEach(function (e, i) { byId[e.id] = e; pos[e.id] = i; });
+    var me = byId[reqId] || {};
+    var out = [];
+    ((E.state.engagement && E.state.engagement.responses) || []).forEach(function (r) {
+      if (r.targetId !== tid || r.requirementId === reqId) return;
+      var text = String(r.evidence || "").trim();
+      if (!text) return;
+      var e = byId[r.requirementId] || { id: r.requirementId, code: r.requirementId, label: "", groupId: null };
+      out.push({ e: e, text: text, related: !!(me.groupId && e.groupId === me.groupId), order: pos[r.requirementId] != null ? pos[r.requirementId] : 1e9 });
+    });
+    out.sort(function (a, b) { return (b.related - a.related) || (a.order - b.order); });
+    return out;
+  }
+  function openEvidencePicker(wrap, ta, reqId, kind) {
+    var pop = h("div", { class: "ev-pop", role: "dialog",
+      "aria-label": kind === "register" ? "Add from the evidence register" : "Copy from another requirement" });
+    var filter = h("input", { type: "search", class: "ev-filter",
+      placeholder: kind === "register" ? "Filter the register" : "Filter by code, title or evidence" });
+    var list = h("div", { class: "ev-list" });
+    pop.appendChild(filter); pop.appendChild(list);
+    function pick(text) {
+      if (!appendEvidence(ta, text)) toast("That is already in the evidence.");
+      close(); ta.focus();
+    }
+    function row(main, sub, text) {
+      return h("button", { type: "button", class: "ev-item", onClick: function () { pick(text); } }, [
+        h("span", { class: "ev-item-main", text: main }),
+        sub ? h("span", { class: "ev-item-sub", text: sub }) : null
+      ]);
+    }
+    function draw() {
+      var q = filter.value.trim().toLowerCase();
+      function hit(s) { return !q || s.toLowerCase().indexOf(q) !== -1; }
+      list.innerHTML = "";
+      var n = 0;
+      if (kind === "register") {
+        var basis = E.getBasisOfAssessment();
+        EV_KINDS.forEach(function (k) {
+          var rows = (basis[k.kind] || []).filter(function (r) { return String(r[k.key] || "").trim() && hit(k.text(r)); });
+          if (!rows.length) return;
+          list.appendChild(h("div", { class: "ev-group", text: k.group }));
+          rows.forEach(function (r) { n++; list.appendChild(row(k.text(r), "", k.text(r))); });
+        });
+        if (!n) list.appendChild(h("p", { class: "ev-empty", text: q ? "Nothing in the register matches." : "Nothing in the register yet." }));
+      } else {
+        evidenceCandidates(reqId).forEach(function (c) {
+          if (!hit(c.e.code + " " + c.e.label + " " + c.text)) return;
+          n++;
+          list.appendChild(row(c.e.code + (c.e.label ? "  " + c.e.label : ""), c.text.length > 140 ? c.text.slice(0, 140) + "…" : c.text, c.text));
+        });
+        if (!n) list.appendChild(h("p", { class: "ev-empty", text: q ? "No evidence matches." : "No other requirement has evidence yet." }));
+      }
+    }
+    // A missing register entry is added where it is used: into the register,
+    // and onto this requirement.
+    if (kind === "register") {
+      var kindSel = h("select", { class: "ev-new-kind", "aria-label": "Kind" },
+        EV_KINDS.map(function (k) { return h("option", { value: k.kind, text: "New " + k.noun }); }));
+      var nameIn = h("input", { type: "text", class: "ev-new-name", placeholder: "Title or name" });
+      function addNew() {
+        var v = nameIn.value.trim();
+        if (!v) { nameIn.focus(); return; }
+        var k = EV_KINDS.filter(function (x) { return x.kind === kindSel.value; })[0];
+        var basis = E.getBasisOfAssessment();
+        var rec = k.blank(v);
+        (basis[k.kind] = basis[k.kind] || []).push(rec);
+        E.touchBasisOfAssessment();
+        pick(k.text(rec));
+      }
+      nameIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addNew(); } });
+      pop.appendChild(h("div", { class: "ev-new" }, [ kindSel, nameIn,
+        h("button", { type: "button", class: "btn", onClick: addNew, text: "Add" }) ]));
+    }
+    filter.addEventListener("input", draw);
+    function onDown(e) { if (!wrap.contains(e.target)) close(); }
+    function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); ta.focus(); } }
+    function close() {
+      document.removeEventListener("mousedown", onDown, true);
+      if (pop.parentNode) pop.parentNode.removeChild(pop);
+      if (evPicker && evPicker.close === close) evPicker = null;
+    }
+    document.addEventListener("mousedown", onDown, true);
+    pop.addEventListener("keydown", onKey);
+    draw();
+    wrap.appendChild(pop);
+    evPicker = { wrap: wrap, kind: kind, close: close };
+    try { filter.focus(); } catch (e) {}
+  }
+
   function wizardEvidenceNotes(tid, id, resp, prompt) {
     return [
       h("div", { class: "field", style: "margin-top:10px;" }, [ h("label", { text: "Evidence" }),
-        (function () { var ta = h("textarea", { placeholder: prompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, id, { evidence: ta.value }); }); return ta; })() ]),
+        (function () { var ta = h("textarea", { placeholder: prompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, id, { evidence: ta.value }); }); return evidenceField(ta, id); })() ]),
       h("div", { class: "field" }, [ h("label", { text: "Notes" }),
         (function () { var ta = h("textarea"); ta.value = resp.notes || ""; ta.addEventListener("change", function () { E.setResponse(tid, id, { notes: ta.value }); }); return ta; })() ])
     ];
@@ -4607,7 +4759,7 @@ window.App.UI = (function () {
       E.setResponse(tid, item.id, { evidence: ev.value });
       markDirty();
     });
-    return h("div", { class: "field ra-evidence" }, [ h("label", { text: "Evidence" }), ev ]);
+    return h("div", { class: "field ra-evidence" }, [ h("label", { text: "Evidence" }), evidenceField(ev, item.id) ]);
   }
 
   var RA_DISPOSITION_LABELS = {
@@ -5280,7 +5432,7 @@ window.App.UI = (function () {
     body.push(row);
     body.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea", { placeholder: el.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, el.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea", { placeholder: el.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, el.id, { evidence: ta.value }); }); return evidenceField(ta, el.id); })()
     ]));
     body.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -5629,7 +5781,7 @@ window.App.UI = (function () {
     body.push(h("div", { class: "sl-row caf-state-row" }, stateBtns));
     body.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return evidenceField(ta, item.id); })()
     ]));
     body.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -5821,7 +5973,7 @@ window.App.UI = (function () {
     kids.push(h("div", { class: "sl-row caf-state-row" }, stateBtns));
     kids.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea", { placeholder: item.evidencePrompt || "" }); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, item.id, { evidence: ta.value }); }); return evidenceField(ta, item.id); })()
     ]));
     kids.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -7233,7 +7385,7 @@ window.App.UI = (function () {
                 onClick: function () { zoneEvidenceOpen[req.id] = true; rerender(); },
                 text: "+ Add evidence specific to this " + targetNoun()
               })
-            : evidence
+            : evidenceField(evidence, req.id)
         ]),
         // Notes are the exception, not the rule: evidence is what gets written
         // on nearly every requirement, and a second always-open box beside it
@@ -7593,7 +7745,7 @@ window.App.UI = (function () {
     ];
     kids.push(h("div", { class: "field", style: "margin-top:10px;" }, [
       h("label", { text: "Evidence" }),
-      (function () { var ta = h("textarea"); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, outcome.id, { evidence: ta.value }); }); return ta; })()
+      (function () { var ta = h("textarea"); ta.value = resp.evidence || ""; ta.addEventListener("change", function () { E.setResponse(tid, outcome.id, { evidence: ta.value }); }); return evidenceField(ta, outcome.id); })()
     ]));
     kids.push(h("div", { class: "field" }, [
       h("label", { text: "Notes" }),
@@ -7908,7 +8060,7 @@ window.App.UI = (function () {
       whyThisMattersBlock(outcome.rationale),
       supplementaryBlock,
       h("div", { class: "req-controls" }, [
-        h("div", { class: "field" }, [h("label", { text: "Evidence" }), evidence]),
+        h("div", { class: "field" }, [h("label", { text: "Evidence" }), evidenceField(evidence, outcome.id)]),
         h("div", { class: "field" }, [h("label", { text: "Notes" }), notes]),
         remediationBlock(outcome.id, function () { renderCAFPrinciplePage(outcome.principleId); })
       ])

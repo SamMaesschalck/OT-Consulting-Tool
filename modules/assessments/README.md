@@ -69,7 +69,14 @@ has requirement enhancements (62443-2-4, through each enhancement's
 page, each with its own maturity level, evidence and notes, and points out an
 enhancement rated above its base requirement without blocking it; 2-4 is 72
 pages for 123 requirements. The list view and the instrument files are
-unchanged (`scripts/test-wizard-br-re.html`).
+unchanged (`scripts/test-wizard-br-re.html`). Under every Evidence box (list
+views and wizards, all families) "Add from the evidence register" offers this
+assessment's documents, people interviewed and systems observed, and can add a
+missing one to the register on the spot; "Copy from another requirement" offers
+the evidence already written elsewhere in the assessment, same group first.
+Both only add plain text to the box through its own change handler, so nothing
+is linked or newly stored and older copies and every export read it as before
+(`scripts/test-evidence-reuse.html`).
 `Ctrl+K` finds any requirement by code or keyword and scrolls to it.
 Answers carry evidence, notes, and N/A with a justification. 62443-3-3 adds
 zones and conduits with their own SL-T vector per FR, plus a system-wide
