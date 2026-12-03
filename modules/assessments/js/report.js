@@ -879,6 +879,10 @@ window.App.Report = (function () {
       o2.narrative = personaliseNarrative(opts.narrative, opts.engagement, opts.instrument, opts.activeTarget);
       opts = o2;
     }
+    // Plan fields the consultant chose not to print (reportNarrative.hideImpact
+    // / hideOwner) are left out of the preview as they are out of the document.
+    var rnPrint = (opts.engagement && opts.engagement.reportNarrative) || {};
+    PLAN_SHOW = { impact: rnPrint.hideImpact !== true, owner: rnPrint.hideOwner !== true };
     var family = (opts.instrument && opts.instrument.scoringFamily) || "capability-sl";
     if (family === "domain-letter") {
       renderDomainLetter(container, opts);
@@ -1817,7 +1821,7 @@ window.App.Report = (function () {
           h("thead", null, [h("tr", null, [
             h("th", { text: "Item" }),
             h("th", { text: "Recommended action" }),
-            h("th", { text: "Owner" }),
+            PLAN_SHOW.owner ? h("th", { text: "Owner" }) : null,
             h("th", { class: "center", text: "Priority" })
           ])]),
           h("tbody", null, rows.map(function (r) {
@@ -1825,9 +1829,9 @@ window.App.Report = (function () {
               h("td", null, [h("strong", { text: r.code }), h("span", { text: " " + r.title })]),
               h("td", null, [
                 h("div", { text: r.action }),
-                r.impact ? h("div", { class: "muted", style: "font-size:12.5px;", text: r.impact }) : null
+                (r.impact && PLAN_SHOW.impact) ? h("div", { class: "muted", style: "font-size:12.5px;", text: r.impact }) : null
               ]),
-              h("td", { text: r.owner || "-" }),
+              PLAN_SHOW.owner ? h("td", { text: r.owner || "-" }) : null,
               h("td", { class: "center", text: r.band ? (r.band.charAt(0).toUpperCase() + r.band.slice(1)) : "-" })
             ]), r.id, edit);
           }))
@@ -2287,7 +2291,7 @@ window.App.Report = (function () {
           h("thead", null, [h("tr", null, [
             h("th", { text: "Requirement" }),
             h("th", { text: "Recommended action" }),
-            h("th", { text: "Owner" }),
+            PLAN_SHOW.owner ? h("th", { text: "Owner" }) : null,
             h("th", { text: "Resolves" })
           ])]),
           h("tbody", null, rows.map(function (r) {
@@ -2296,12 +2300,12 @@ window.App.Report = (function () {
               h("td", null, [
                 h("strong", { text: (r.code ? r.code + " " : "") + r.title }),
                 h("div", { class: "muted small", text: r.frId + (r.blocks ? "  ·  blocking" : "") }),
-                r.impact ? h("div", { class: "small", style: "margin-top:4px;" }, [h("strong", { text: "Impact: " }), r.impact]) : null
+                (r.impact && PLAN_SHOW.impact) ? h("div", { class: "small", style: "margin-top:4px;" }, [h("strong", { text: "Impact: " }), r.impact]) : null
               ]),
               h("td", { class: "small" + (noAction ? " placeholder-note" : ""),
                 text: r.action || "To be completed by the consultant" }),
-              h("td", { class: "small" + (!String(r.owner || "").trim() ? " placeholder-note" : ""),
-                text: r.owner || "To be assigned" }),
+              PLAN_SHOW.owner ? h("td", { class: "small" + (!String(r.owner || "").trim() ? " placeholder-note" : ""),
+                text: r.owner || "To be assigned" }) : null,
               h("td", null, [h("ul", { class: "tight" }, r.affected.map(function (a) {
                 return h("li", { class: "small", text: a.name + " (target " + S.formatSL(a.targetSL) +
                   ", currently " + S.formatSL(a.itemsAchieved) + ")" });
@@ -3640,8 +3644,10 @@ window.App.Report = (function () {
   // When opts.planning is passed the rows are draggable (set priority order)
   // and clickable (edit owner/action/impact/band/evidence). opts.mainCell(it)
   // returns the cell children; opts.statePill(it) returns the state pill.
+  var PLAN_SHOW = { impact: true, owner: true };
   function remediationRoadmapCard(opts) {
     var scored = opts.scored, planning = opts.planning, interactive = !!planning;
+    var showOwner = PLAN_SHOW.owner;
     roadmapDrag.id = null; roadmapDrag.moved = false;  // fresh DOM each render
     if (!scored.roadmap || scored.roadmap.length === 0) {
       return h("div", { class: "card" }, [
@@ -3653,7 +3659,7 @@ window.App.Report = (function () {
       h("th", { style: "width:104px;" }, ["Priority"]),
       h("th", null, [opts.mainHead || "Item"]),
       h("th", { style: "width:118px;" }, [opts.stateHead || "State"]),
-      h("th", { style: "width:150px;" }, ["Owner"]),
+      showOwner ? h("th", { style: "width:150px;" }, ["Owner"]) : null,
       h("th", null, ["Recommended action"])
     ])]);
     var rows = scored.roadmap.map(function (it, i) {
@@ -3674,7 +3680,7 @@ window.App.Report = (function () {
         it.action ? document.createTextNode(it.action)
                   : (interactive ? h("span", { class: "muted small", text: "click to add" }) : h("span", { class: "muted", text: "-" }))
       ]);
-      var tr = h("tr", interactive ? { class: "rm-row" } : null, [priCell, mainCell, stateCell, ownerCell, actionCell]);
+      var tr = h("tr", interactive ? { class: "rm-row" } : null, [priCell, mainCell, stateCell, showOwner ? ownerCell : null, actionCell]);
       if (interactive) wireRoadmapRow(tr, it.itemId, planning);
       return tr;
     });
@@ -3699,7 +3705,7 @@ window.App.Report = (function () {
     // The consultant's captured notes, shown alongside the evidence so they are
     // to hand while writing the recommended action / impact for this gap.
     if (it.notes) kids.push(h("div", { class: "small", style: "margin-top:4px; color:var(--text-muted);", text: "Notes: " + it.notes }));
-    if (it.impact) kids.push(h("div", { class: "small", style: "margin-top:4px;" }, [h("strong", { text: "Impact: " }), it.impact]));
+    if (it.impact && PLAN_SHOW.impact) kids.push(h("div", { class: "small", style: "margin-top:4px;" }, [h("strong", { text: "Impact: " }), it.impact]));
     return kids;
   }
 

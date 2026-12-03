@@ -201,9 +201,12 @@ window.docx = (function () {
     check("Roadmap section is present", allText.indexOf("Roadmap to the target Security Level") !== -1);
     check("Roadmap explains the weakest-link rule",
       /achieved level of a Foundational Requirement is set by its weakest/.test(allText));
+    // The plan fields (action, impact, owner) print only when recorded: an
+    // empty one is left out rather than printed as a prompt.
     check("Roadmap entries carry the standard field set",
-      /What target SL 2 requires/.test(allText) && /Captured evidence/.test(allText) &&
-      /Recommended action/.test(allText) && /Owner/.test(allText));
+      /What target SL 2 requires/.test(allText) && /Captured evidence/.test(allText));
+    check("An empty plan field is left out, not prompted",
+      !/(Recommended action|Business impact): To be completed by the consultant/.test(allText) && !/Owner: To be assigned/.test(allText));
     check("Roadmap carries the captured evidence for its entries",
       allText.indexOf("Engineering workstations use domain accounts") !== -1 &&
       allText.indexOf("Process-to-controller communications rely on network position") !== -1);

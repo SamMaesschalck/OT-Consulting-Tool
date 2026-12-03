@@ -9051,6 +9051,25 @@ window.App.UI = (function () {
     };
   }
 
+  // Roadmap entries with plan fields left empty. The report leaves an empty
+  // field out rather than printing a prompt, so this is a reminder, never a
+  // reason to keep Final shut. A field switched off for the report is not
+  // asked for.
+  function planGapWarning(out, pre, tid, r) {
+    var rn = E.getReportNarrative();
+    var wantImpact = rn.hideImpact !== true;
+    var empty = function (v) { return !String(v || "").trim(); };
+    var gaps = (r.roadmap || []).filter(function (it) {
+      return !it.toAssess && (empty(it.action) || (wantImpact && empty(it.impact)));
+    });
+    if (!gaps.length) return;
+    var first = gaps[0], firstId = first.itemId || first.requirementId || first.outcomeId || first.id;
+    out.push({ cls: "warn",
+      text: pre + gaps.length + " roadmap entr" + (gaps.length === 1 ? "y is" : "ies are") + " missing a recommended action" +
+        (wantImpact ? " or business impact" : "") + ".",
+      label: "Open first", go: function () { openPlanFor(firstId, tid); } });
+  }
+
   function issueWarnings() {
     var out = [];
     var e = (E.state.engagement && E.state.engagement.engagement) || {};
@@ -9073,6 +9092,7 @@ window.App.UI = (function () {
           out.push({ cls: "warn", text: pre + (na.length === 1 ? na[0].frId + " is" : joinAnd(na.map(function (f) { return f.frId; })) + " are") + " not assessed yet.",
             label: "Go to", go: function () { setTargetThen(tid, function () { go("fr", na[0].frId); }); } });
         }
+        planGapWarning(out, pre, tid, r);
         var toAssess = (r.roadmap || []).filter(function (it) { return it.toAssess; });
         if (toAssess.length) {
           out.push({ cls: "warn", text: pre + toAssess.length + " roadmap entr" + (toAssess.length === 1 ? "y is" : "ies are") + " still To assess.",
@@ -9081,6 +9101,7 @@ window.App.UI = (function () {
         return;
       }
       if (fam === "risk-appetite-coherence") return;   // its incomplete prompt says so
+      planGapWarning(out, pre, tid, r);
       var un = unansweredOn(tid, r);
       if (un.items.length) {
         out.push({ cls: "warn", text: pre + un.items.length + " of " + un.total + " items not answered yet.",
@@ -9439,7 +9460,7 @@ window.App.UI = (function () {
     if (E.state.scoringFamily === "nis2-conformance") refs.main.appendChild(buildNIS2NarrativeCard());
     if (isCRA()) refs.main.appendChild(buildCRANarrativeCard());
     if (E.state.scoringFamily === "risk-appetite-coherence") refs.main.appendChild(buildRiskAppetiteNarrativeCard());
-    if (E.state.scoringFamily === "domain-letter") refs.main.appendChild(buildPostureReportOptionsCard());
+    if (E.state.scoringFamily !== "risk-appetite-coherence") refs.main.appendChild(buildReportOptionsCard());
     if (["capability-sl", "domain-letter", "caf-achieved", "program-maturity-ml"].indexOf(E.state.scoringFamily) !== -1 ||
         (E.state.scoringFamily === "csms-conformance" && !isCRA())) {
       var consultantInput = buildConsultantInputCard();
@@ -9526,19 +9547,34 @@ window.App.UI = (function () {
   // roadmap item tells the reader what the target looks like for that point,
   // at the cost of some length, so it is the consultant's choice (on unless
   // switched off).
-  function buildPostureReportOptionsCard() {
+  // Report-wide print options. Every family with a roadmap can leave business
+  // impact and owner out; the posture screener also chooses whether to print
+  // what good looks like. Stored on reportNarrative, per assessment.
+  function buildReportOptionsCard() {
     var rn = E.getReportNarrative();
-    var cb = h("input", { type: "checkbox" });
-    cb.checked = rn.includeGoodPractice !== false;
-    cb.addEventListener("change", function () { E.setReportNarrative({ includeGoodPractice: cb.checked }); markDirty(); });
+    function option(cls, checked, title, help, onChange) {
+      var cb = h("input", { type: "checkbox", class: cls });
+      cb.checked = checked;
+      cb.addEventListener("change", function () { onChange(cb.checked); markDirty(); renderReportPage(); });
+      return h("label", { class: "check-row" }, [cb, h("span", null, [
+        h("strong", { text: title }),
+        help ? h("span", { class: "muted small", text: "  " + help }) : null
+      ])]);
+    }
+    var rows = [
+      option("opt-print-impact", rn.hideImpact !== true, "Print business impact", "",
+        function (on) { E.setReportNarrative({ hideImpact: on ? null : true }); }),
+      option("opt-print-owner", rn.hideOwner !== true, "Print owner", "",
+        function (on) { E.setReportNarrative({ hideOwner: on ? null : true }); })
+    ];
+    if (E.state.scoringFamily === "domain-letter") {
+      rows.push(option("opt-good-practice", rn.includeGoodPractice !== false, "Show what good looks like for each roadmap item",
+        "The description prints under each improvement in the Word roadmap and makes the report longer.",
+        function (on) { E.setReportNarrative({ includeGoodPractice: on }); }));
+    }
     return h("div", { class: "card" }, [
       h("div", { class: "card-h" }, [h("h2", { text: "Word report options" })]),
-      h("div", { class: "card-b" }, [
-        h("label", { class: "check-row" }, [cb, h("span", null, [
-          h("strong", { text: "Show what good looks like for each roadmap item" }),
-          h("span", { class: "muted small", text: "  The description prints under each improvement in the Word roadmap and makes the report longer." })
-        ])])
-      ])
+      h("div", { class: "card-b" }, rows)
     ]);
   }
 

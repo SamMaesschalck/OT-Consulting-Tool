@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Copyright (c) 2026 SolutionsPT. All rights reserved. Proprietary and confidential; licensed use only, see LICENCE.txt. -->
+<html lang="en"><head><meta charset="utf-8"/><title>Plan fields in the report: switches and empty fields</title></head>
+<body>
+<!--
+  Each roadmap entry carries a business impact, a recommended action and an
+  owner. The report leaves out a field that is empty, rather than printing
+  "To be completed by the consultant" or "To be assigned", and the consultant
+  can turn business impact and owner off for the whole report from the Word
+  report options on the report page. The report page lists the entries still
+  missing a plan as a warning that never blocks Final.
+
+  Checked for 62443-2-4 and the NCSC CAF, on screen and in Word.
+-->
+<script src="harness.js"></script>
+<script>H.app({ docx: true }); H.dom();</script>
+<script>
+var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+function docText(blob) {
+  return H.unzipText(blob).then(function (parts) {
+    var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    return Array.prototype.map.call(doc.getElementsByTagNameNS(W, "p"), function (p) {
+      return Array.prototype.map.call(p.getElementsByTagNameNS(W, "t"), function (t) { return t.textContent; }).join("");
+    }).join("\n");
+  });
+}
+
+H.test(function (ok, done) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  function build() {
+    return new Promise(function (res) {
+      A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+    }).then(function (blob) { return blob ? docText(blob) : ""; });
+  }
+  function optionBox(cls) { return main.querySelector("input." + cls); }
+  function toggle(cls) { var cb = optionBox(cls); cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); }
+  function roadmapHeads() {
+    var card = Array.prototype.filter.call(main.querySelectorAll(".card"), function (c) {
+      var h2 = c.querySelector(".card-h h2"); return h2 && /roadmap/i.test(h2.textContent) && c.querySelector("table");
+    })[0];
+    return card ? Array.prototype.map.call(card.querySelectorAll("thead th"), function (t) { return t.textContent.trim(); }) : [];
+  }
+
+  var IMPACT = "Shared logins hide who changed the logic.", ACTION = "Give each engineer a named account.", OWNER = "Site engineering lead";
+
+  function scenario(label, id, setGap) {
+    E.newProject(); E.activateInstrument(id);
+    var tid = E.state.activeTargetId;
+    var ids = setGap(tid);   // [full plan id, empty plan id]
+    E.setResponse(tid, ids[0], { impact: IMPACT, action: ACTION, owner: OWNER });
+
+    A.UI.go("report");
+    ok(!!optionBox("opt-print-impact") && optionBox("opt-print-impact").checked && optionBox("opt-print-owner").checked,
+       label + ": the report page offers both switches, on by default");
+    ok(roadmapHeads().indexOf("Owner") !== -1, label + ": the screen roadmap has an Owner column", roadmapHeads().join("|"));
+    var warn = Array.prototype.filter.call(main.querySelectorAll(".issue-line.warn"), function (l) { return /missing a recommended action/.test(l.textContent); })[0];
+    ok(!!warn, label + ": the entry with no plan is listed as a warning");
+    ok(!Array.prototype.some.call(main.querySelectorAll(".issue-line.block"), function (l) { return /business impact|recommended action/i.test(l.textContent); }),
+       label + ": and not as a blocker");
+
+    return build().then(function (txt) {
+      ok(txt.indexOf("Business impact: " + IMPACT) !== -1 && txt.indexOf("Recommended action: " + ACTION) !== -1 && txt.indexOf("Owner: " + OWNER) !== -1,
+         label + ": Word prints the plan that was written");
+      ok(!/To be completed by the consultant/.test(txt) && !/Owner: To be assigned/.test(txt),
+         label + ": and leaves the empty fields out");
+
+      A.UI.go("report");
+      toggle("opt-print-impact"); toggle("opt-print-owner");
+      var rn = E.getReportNarrative();
+      ok(rn.hideImpact === true && rn.hideOwner === true, label + ": unticking stores the choice on the assessment");
+      ok(roadmapHeads().indexOf("Owner") === -1, label + ": the screen roadmap drops the Owner column");
+      ok(main.textContent.indexOf(IMPACT) === -1, label + ": and the impact line");
+      return build();
+    }).then(function (txt) {
+      ok(txt.indexOf(IMPACT) === -1 && txt.indexOf(OWNER) === -1, label + ": Word leaves business impact and owner out");
+      ok(txt.indexOf("Recommended action: " + ACTION) !== -1, label + ": and still prints the action");
+      A.UI.go("report");
+      toggle("opt-print-impact"); toggle("opt-print-owner");
+      ok(E.getReportNarrative().hideImpact !== true && E.getReportNarrative().hideOwner !== true, label + ": ticking again turns them back on");
+    });
+  }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    scenario("62443-2-4", "iec-62443-2-4", function (tid) {
+      var r = E.state.instrument.requirements;
+      E.setResponse(tid, r[0].id, { applicable: true, ml: "not-met" });
+      E.setResponse(tid, r[1].id, { applicable: true, ml: "ML1" });
+      return [r[0].id, r[1].id];
+    }).then(function () {
+      return scenario("NCSC CAF", "ncsc-caf", function (tid) {
+        var o = E.state.instrument.outcomes || [];
+        if (!o.length) { var x = []; (E.state.instrument.objectives || []).forEach(function (ob) { (ob.principles || []).forEach(function (p) { x = x.concat(p.outcomes || []); }); }); o = x; }
+        E.setResponse(tid, o[0].id, { applicable: true, state: "not" });
+        E.setResponse(tid, o[1].id, { applicable: true, state: "not" });
+        return [o[0].id, o[1].id];
+      });
+    }).then(function () { done(); })
+      .catch(function (e) { ok(false, "threw: " + e.message + "\n" + (e.stack || "")); done(); });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+    done();
+  }
+});
+</script>
+</body></html>

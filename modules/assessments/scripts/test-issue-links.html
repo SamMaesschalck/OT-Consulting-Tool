@@ -46,6 +46,9 @@ H.test(function (ok, done) {
   }
   function line(re) { return lines().filter(function (l) { return re.test(l.querySelector(".issue-text").textContent); })[0]; }
   function click(l) { l.querySelector(".issue-go").click(); }
+  function planLine(zname) {
+    return line(new RegExp("^" + zname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ": \\d+ roadmap entr(y is|ies are) missing a recommended action"));
+  }
   // Re-render the report page and wait for a check newer than the last one.
   function fresh(fn) {
     var before = I.last();
@@ -94,8 +97,9 @@ H.test(function (ok, done) {
        !!line(/^How the assessment was run \(Method\): still to be written/),"consultant input lines, by the card's own labels");
     ok(!!line(/^Proposed next steps: still to be written/), "the next steps line");
     var zname = E.state.engagement.targets[1].name;
-    var il = line(new RegExp("\\(" + zname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\): Business impact and recommended action still to be written"));
-    ok(!!il, "a roadmap entry's plan, naming its zone", zname);
+    // An empty plan is left out of the report, so it is a reminder, not a blocker.
+    var il = planLine(zname);
+    ok(!!il && il.classList.contains("warn"), "a roadmap entry's missing plan, naming its zone, as a warning", zname);
     ok(!!line(/^Basis of assessment: no interviews/), "the basis register");
     ok(lines("block").every(function (l) { return !!l.querySelector(".issue-go"); }), "every blocker has a way to it");
     ok(!!line(/^Document control: .*QA review by.*issued to not filled in/),"warnings: the blank document control fields", (lines("warn")[0] || {}).textContent);
@@ -127,7 +131,7 @@ H.test(function (ok, done) {
     return fresh();
   }).then(function () {
     var zname = E.state.engagement.targets[1].name;
-    click(lines().filter(function (l) { return l.textContent.indexOf("(" + zname + ")") !== -1; })[0]);
+    click(planLine(zname));
     var modal = document.querySelector(".modal-backdrop");
     ok(!!modal && /Remediation plan/.test(modal.textContent), "Open: the plan dialogue for that entry");
     ok(E.state.activeTargetId === zone2, "on the zone it belongs to");
@@ -143,7 +147,7 @@ H.test(function (ok, done) {
     return fresh();
   }).then(function () {
     var zname = E.state.engagement.targets[1].name;
-    ok(!lines().some(function (l) { return l.textContent.indexOf("(" + zname + ")") !== -1; }), "saved in the dialogue, the line goes");
+    ok(!planLine(zname), "saved in the dialogue, the line goes");
     ok(!line(/^Method/), "as does the method, answered above");
 
     // basis

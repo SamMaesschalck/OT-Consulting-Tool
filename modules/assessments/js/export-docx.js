@@ -1772,13 +1772,10 @@ window.App.ExportDOCX = (function () {
         children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this requirement."));
       }
       if (it.planSource !== "shared" || firstTime("sl-plan:" + it.requirementId)) {
-        // Nothing has been found short on an entry still to assess, so there
-        // is no impact or remedy to prompt for; anything recorded still prints.
-        // A plan inherited from the shared layer is completed there.
-        var planT = it.planSource === "shared" ? sharedTargetId() : targetId;
-        if (!it.toAssess || String(it.impact || "").trim()) children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact", planT)));
-        if (!it.toAssess || String(it.action || "").trim()) children.push(nis2Field("Recommended action", it.action, planWhere(it, "action", planT)));
-        children.push(nis2Field("Owner", it.owner || "To be assigned"));
+        // Whatever plan is recorded prints; an empty field is left out.
+        pushPlanField(children, "impact", "Business impact", it.impact);
+        pushPlanField(children, "action", "Recommended action", it.action);
+        pushPlanField(children, "owner", "Owner", it.owner);
       }
     });
     return children;
@@ -2064,8 +2061,8 @@ window.App.ExportDOCX = (function () {
     rows.forEach(function (r) {
       out.push(bullet(r.code + "  " + r.title + (r.band ? "  -  " + r.band.charAt(0).toUpperCase() + r.band.slice(1) + " priority" : "")));
       out.push(labelled("Recommended action", r.action));
-      if (r.owner)  out.push(labelled("Owner", r.owner));
-      if (r.impact) out.push(labelled("Business impact", r.impact));
+      if (r.owner && planPrinted("owner"))   out.push(labelled("Owner", r.owner));
+      if (r.impact && planPrinted("impact")) out.push(labelled("Business impact", r.impact));
     });
     return out;
   }
@@ -2946,9 +2943,9 @@ window.App.ExportDOCX = (function () {
       }
       if (q.rationale) children.push(nis2Field("Why this matters", q.rationale));
       children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this question."));
-      children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact", targetId)));
-      children.push(nis2Field("Recommended action", it.action, planWhere(it, "action", targetId)));
-      children.push(nis2Field("Owner", it.owner || "To be assigned"));
+      pushPlanField(children, "impact", "Business impact", it.impact);
+      pushPlanField(children, "action", "Recommended action", it.action);
+      pushPlanField(children, "owner", "Owner", it.owner);
     });
     return children;
   }
@@ -3693,9 +3690,9 @@ window.App.ExportDOCX = (function () {
       if (it.rationale) children.push(nis2Field("Why this matters", it.rationale));
       if (lensFraming) children.push(nis2Field("OT context", lensFraming));
       children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this " + V.unit + "."));
-      children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact")));
-      children.push(nis2Field("Recommended action", it.action, planWhere(it, "action")));
-      children.push(nis2Field("Owner", it.owner || "To be assigned"));
+      pushPlanField(children, "impact", "Business impact", it.impact);
+      pushPlanField(children, "action", "Recommended action", it.action);
+      pushPlanField(children, "owner", "Owner", it.owner);
       var guide = crossRefGuidance(instrument.id, it.outcomeId);
       if (guide) children.push(nis2Field("Relevant ISA/IEC 62443 guidance", guide));
       var infRefs = informativeRefs(instrument.id, it.principleId);
@@ -4379,9 +4376,9 @@ window.App.ExportDOCX = (function () {
       var lensFraming = (it.otLens && it.otLens.framing) ? it.otLens.framing : "";
       if (lensFraming) children.push(nis2Field("OT context", lensFraming));
       children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this requirement."));
-      children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact")));
-      children.push(nis2Field("Recommended action", it.action, planWhere(it, "action")));
-      children.push(nis2Field("Owner", it.owner || "To be assigned"));
+      pushPlanField(children, "impact", "Business impact", it.impact);
+      pushPlanField(children, "action", "Recommended action", it.action);
+      pushPlanField(children, "owner", "Owner", it.owner);
     });
     return children;
   }
@@ -5117,12 +5114,15 @@ window.App.ExportDOCX = (function () {
     var TableRow = window.docx.TableRow;
     var noun = ((instrument && instrument.targetDimensionLabel) || "zone").toLowerCase();
     var plural = R.pluralLower((instrument && instrument.targetDimensionLabel) || "zone", instrument);
+    // Owner is a column only when the consultant prints owners; an empty
+    // action or owner cell stays blank rather than holding a prompt.
+    var withOwner = planPrinted("owner");
     var head = new TableRow({ tableHeader: true, children: [
       headerCell("Requirement", 26),
-      headerCell("Recommended action", 34),
-      headerCell("Owner", 14),
-      headerCell("Resolves", 26)
-    ]});
+      headerCell("Recommended action", withOwner ? 34 : 40),
+      withOwner ? headerCell("Owner", 14) : null,
+      headerCell("Resolves", withOwner ? 26 : 34)
+    ].filter(Boolean)});
     var body_ = rows.map(function (r) {
       return new TableRow({ children: [
         cell([
@@ -5130,17 +5130,15 @@ window.App.ExportDOCX = (function () {
           body(r.frId + (r.blocks ? "  ·  blocking" : ""), { color: COLOR.muted, size: 18 })
         ]),
         cell([
-          r.action ? body(r.action)
-            : tagPlaceholder(body("To be completed by the consultant", { style: "PlaceholderText" }),
-                "To be completed by the consultant", planWhere(r, "action", sharedTargetId())),
-          r.impact ? body("Impact: " + r.impact, { color: COLOR.muted, size: 18 }) : body("", { size: 2 })
+          body(r.action || ""),
+          (r.impact && planPrinted("impact")) ? body("Impact: " + r.impact, { color: COLOR.muted, size: 18 }) : body("", { size: 2 })
         ]),
-        cell(body(r.owner || "To be assigned", r.owner ? {} : { color: COLOR.muted })),
+        withOwner ? cell(body(r.owner || "")) : null,
         cell(r.affected.map(function (a) {
           return body(a.name + ": target " + S.formatSL(a.targetSL) + ", currently " + S.formatSL(a.itemsAchieved),
                       { size: 18, spacing: { after: 40 } });
         }))
-      ]});
+      ].filter(Boolean)});
     });
     return [
       h2("Actions that span " + plural),
@@ -5534,6 +5532,18 @@ window.App.ExportDOCX = (function () {
     return out.join(", ");
   }
 
+  // The remediation plan fields (business impact, recommended action, owner)
+  // on a roadmap entry. An empty one is left out rather than printed as a
+  // prompt, and the consultant can turn business impact and owner off for the
+  // whole report (reportNarrative.hideImpact / hideOwner).
+  var PLAN_PRINT = { impact: true, owner: true };
+  function planPrinted(kind) { return kind === "impact" ? PLAN_PRINT.impact : kind === "owner" ? PLAN_PRINT.owner : true; }
+  function pushPlanField(children, kind, label, value) {
+    if (!planPrinted(kind)) return;
+    if (value == null || String(value).trim() === "") return;
+    children.push(nis2Field(label, value));
+  }
+
   // A "Label: value" body paragraph. Empty values render an italic
   // "To be completed" placeholder so the consultant can see what is missing.
   // `where` (see tagPlaceholder) says where an empty value is filled in.
@@ -5590,9 +5600,9 @@ window.App.ExportDOCX = (function () {
       children.push(nis2Field("What the obligation requires", it.requirement || it.title));
       if (it.rationale) children.push(nis2Field("Why this matters", it.rationale));
       children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this obligation."));
-      children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact")));
-      children.push(nis2Field("Recommended action", it.action, planWhere(it, "action")));
-      children.push(nis2Field("Owner", it.owner || "To be assigned"));
+      pushPlanField(children, "impact", "Business impact", it.impact);
+      pushPlanField(children, "action", "Recommended action", it.action);
+      pushPlanField(children, "owner", "Owner", it.owner);
       var guide = crossRefGuidance("nis2", nis2XrefKey(it));
       if (guide) children.push(nis2Field("Relevant IEC 62443 guidance (draft, to verify)", guide));
     });
@@ -6407,9 +6417,9 @@ window.App.ExportDOCX = (function () {
       var lensFraming = (it.otLens && it.otLens.framing) ? it.otLens.framing : "";
       if (lensFraming) children.push(nis2Field("OT context", lensFraming));
       children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this element."));
-      children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact")));
-      children.push(nis2Field("Recommended action", it.action, planWhere(it, "action")));
-      children.push(nis2Field("Owner", it.owner || "To be assigned"));
+      pushPlanField(children, "impact", "Business impact", it.impact);
+      pushPlanField(children, "action", "Recommended action", it.action);
+      pushPlanField(children, "owner", "Owner", it.owner);
     });
     return children;
   }
@@ -6799,9 +6809,9 @@ window.App.ExportDOCX = (function () {
     if (it.requirement) children.push(nis2Field(it.requirementVerbatim ? "Requirement (text of the Regulation)" : "Requirement (paraphrased)", it.requirement));
     if (it.rationale) children.push(nis2Field("Why this matters", it.rationale));
     children.push(nis2Field("Captured evidence", it.evidence || "No evidence was captured for this requirement."));
-    children.push(nis2Field("Business impact", it.impact, planWhere(it, "impact")));
-    children.push(nis2Field("Recommended action", it.action, planWhere(it, "action")));
-    children.push(nis2Field("Owner", it.owner || "To be assigned"));
+    pushPlanField(children, "impact", "Business impact", it.impact);
+    pushPlanField(children, "action", "Recommended action", it.action);
+    pushPlanField(children, "owner", "Owner", it.owner);
     return children;
   }
 
@@ -7382,6 +7392,9 @@ window.App.ExportDOCX = (function () {
       return;
     }
     opts = opts || {};
+    // The consultant's choice of plan fields to print, read once per build.
+    var rnOpts = (engagement && engagement.reportNarrative) || {};
+    PLAN_PRINT = { impact: rnOpts.hideImpact !== true, owner: rnOpts.hideOwner !== true };
 
     // Fill the client's (and, where it matters, the target's) name into the
     // pack before any family builder sees it: boilerplate is printed verbatim

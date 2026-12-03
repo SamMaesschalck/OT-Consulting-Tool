@@ -256,10 +256,11 @@ window.docx = (function () {
     check("Document contains >= 8 heading paragraphs", headings >= 8);
 
     // The blank "Recommendations" scaffold was replaced by a per-question
-    // improvement plan, so the remediation prompt now sits on each entry.
+    // improvement plan. An action not yet written is left out of the entry
+    // (the report page lists it as a reminder) rather than printed as a prompt.
     section("Acceptance: structured improvement plan");
-    check("Improvement plan prompts for the recommended action",
-      allText.indexOf("Recommended action: To be completed by the consultant") !== -1);
+    check("Improvement plan leaves an unwritten action out rather than prompting",
+      allText.indexOf("Recommended action: To be completed by the consultant") === -1);
     check("Improvement plan is ordered by priority", /Priority: P1/.test(allText));
     check("No bare '[Consultant to complete]' line",
       allText.indexOf("[Consultant to complete]") === -1);
