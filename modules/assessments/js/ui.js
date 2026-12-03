@@ -3203,6 +3203,8 @@ window.App.UI = (function () {
     // Maturity-level reference: the full ML1-ML4 definitions shown ONCE here
     // (per maturityModel._display), not repeated inline on every requirement.
     refs.main.appendChild(mlReferencePanel());
+    var dflCard = mlDefaultTargetCard(function () { renderMLElementPage(elementId); });
+    if (dflCard) refs.main.appendChild(dflCard);
 
     var scopeCard = mlElementScopeCard(el);
     if (scopeCard) refs.main.appendChild(scopeCard);
@@ -3219,6 +3221,46 @@ window.App.UI = (function () {
     refs.main.appendChild(list);
     var fn = sectionFootNav(E.getMLElements().map(function (x) { return { id: x.id, label: x.id }; }), elementId, "ml-element");
     if (fn) refs.main.appendChild(fn);
+  }
+
+  // Target maturity, when the instrument offers it. The default applies to
+  // every requirement in the target that has no target of its own.
+  function mlTargetScale() {
+    return E.getMLTargetOverlay().targetScale || ["ML1", "ML2", "ML3", "ML4"];
+  }
+  function mlDefaultTargetCard(rerender) {
+    if (!E.isMLTargetOverlayEnabled()) return null;
+    var tid = E.state.activeTargetId;
+    var cur = E.getDefaultTargetMl(tid) || "";
+    var row = h("div", { class: "ml-target-row ml-default-target" }, [
+      h("span", { class: "ml-target-label", text: "Default target ML for this " + targetNoun() + ":" })
+    ]);
+    [{ id: "", label: "Not set" }].concat(mlTargetScale().map(function (t) { return { id: t, label: t }; })).forEach(function (o) {
+      row.appendChild(h("button", {
+        class: "ml-target-btn" + (cur === o.id ? " active" : ""), "data-target-ml": o.id || "none",
+        onClick: function () { E.setDefaultTargetMl(tid, o.id || null); rerender(); },
+        text: o.label
+      }));
+    });
+    return h("div", { class: "card ml-default-target-card" }, [h("div", { class: "card-b" }, [
+      row,
+      h("p", { class: "muted small", style: "margin:6px 0 0;", text: "Applies to every requirement without its own target." })
+    ])]);
+  }
+  function mlTargetRow(req, resp, rerender) {
+    if (!E.isMLTargetOverlayEnabled()) return null;
+    var tid = E.state.activeTargetId;
+    var dfl = E.getDefaultTargetMl(tid);
+    var own = resp && resp.targetMl ? resp.targetMl : "";
+    var row = h("div", { class: "ml-target-row" }, [h("span", { class: "ml-target-label", text: "Target ML:" })]);
+    [{ id: "", label: "Default (" + (dfl || "not set") + ")" }].concat(mlTargetScale().map(function (t) { return { id: t, label: t }; })).forEach(function (o) {
+      row.appendChild(h("button", {
+        class: "ml-target-btn" + (own === o.id ? " active" : ""), "data-target-ml": o.id || "default",
+        onClick: function () { E.setResponse(tid, req.id, { targetMl: o.id || null }); rerender(); },
+        text: o.label
+      }));
+    });
+    return row;
   }
 
   // Collapsible reference panel listing the full ML anchors once per page.
@@ -3412,22 +3454,8 @@ window.App.UI = (function () {
 
     var body = [header, detailEl, scaleRow, mlQuestionsBlock(req, function () { renderMLElementPage(req.elementId); }, false)];
 
-    // Target ML control - only when the optional overlay is enabled.
-    if (E.isMLTargetOverlayEnabled()) {
-      var targetScale = E.getMLTargetOverlay().targetScale || ["ML1", "ML2", "ML3", "ML4"];
-      var targetWrap = h("div", { class: "ml-target-row" }, [
-        h("span", { class: "ml-target-label", text: "Target ML (optional, from risk):" })
-      ]);
-      [{ id: "", label: "Unset" }].concat(targetScale.map(function (t) { return { id: t, label: t }; })).forEach(function (o) {
-        var active = (resp.targetMl || "") === o.id;
-        targetWrap.appendChild(h("button", {
-          class: "ml-target-btn" + (active ? " active" : ""),
-          onClick: function () { E.setResponse(tid, req.id, { targetMl: o.id || null }); renderMLElementPage(req.elementId); },
-          text: o.label
-        }));
-      });
-      body.push(targetWrap);
-    }
+    var targetRow = mlTargetRow(req, resp, function () { renderMLElementPage(req.elementId); });
+    if (targetRow) body.push(targetRow);
 
     // Why this matters (best-practice interpretation).
     var mlWhy = whyThisMattersBlock(req.rationale);
@@ -4573,6 +4601,8 @@ window.App.UI = (function () {
     var askBlock = mlQuestionsBlock(req, renderMLWizardPage, true);
     if (askBlock) kids.push(askBlock);
     kids.push(h("div", { class: "field", style: "margin-top:4px;" }, [ h("label", { text: "Maturity level" }), scaleRow ]));
+    var targetRow = mlTargetRow(req, resp, renderMLWizardPage);
+    if (targetRow) kids.push(targetRow);
     if (note) kids.push(note);
     return h("div", { class: "req", "data-req-id": req.id }, kids
       .concat(wizardEvidenceNotes(tid, req.id, resp, req.evidencePrompt))

@@ -2028,7 +2028,9 @@ window.App.ExportDOCX = (function () {
     });
     if (!rows.length) return [];
     var out = [ headingLevel === 2 ? h2("Further recommendations") : h1("Further recommendations"),
-      body("The items below already meet their target. The assessor recorded advice on each and judged it worth acting on. They are not gaps and are not counted as outstanding work.") ];
+      body(rows.some(function (r) { return r.noTarget; }) && window.App.Report.furtherRecommendationsLead
+        ? window.App.Report.furtherRecommendationsLead(rows)
+        : "The items below already meet their target. The assessor recorded advice on each and judged it worth acting on. They are not gaps and are not counted as outstanding work.") ];
     rows.forEach(function (r) {
       out.push(bullet(r.code + "  " + r.title + (r.band ? "  -  " + r.band.charAt(0).toUpperCase() + r.band.slice(1) + " priority" : "")));
       out.push(labelled("Recommended action", r.action));
@@ -4155,7 +4157,12 @@ window.App.ExportDOCX = (function () {
 
     if (hasGaps) {
       var topPri = (rn.topPriorities || "").trim();
-      children.push(body(nis2Fill(T.exec_path_forward, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
+      // The pack's sentence describes the default order (not met first). Once
+      // the consultant has ranked the roadmap, say that instead.
+      var pathFwdT = scored.anyRanked
+        ? (T.exec_path_forward_ranked || "The roadmap in this report follows the consultant's priority order.")
+        : T.exec_path_forward;
+      children.push(body(nis2Fill(pathFwdT, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
       if (topPri) children.push(body(topPri));
       else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     }
@@ -4299,13 +4306,13 @@ window.App.ExportDOCX = (function () {
     var children = [ h1n("5", "Roadmap") ];
     var roadmap = scored.roadmap || [];
     if (roadmap.length === 0) {
-      children.push(body(scored.anyTargets ? "Every requirement meets its target ML." : "No requirement was recorded as not met or at ML1, so there is nothing to prioritise."));
+      children.push(body(window.App.Report.mlRoadmapEmptyText(scored)));
       return children;
     }
     var reqById = {};
     (instrument.requirements || []).forEach(function (r) { reqById[r.id] = r; });
 
-    children.push(body((scored.anyTargets ? "The roadmap covers every requirement below its target maturity, " : "The roadmap covers every not-met or lowest-maturity (ML1) requirement, ") + "with those not met first, in the consultant's priority order."));
+    children.push(body(window.App.Report.mlRoadmapLead(scored)));
 
     roadmap.forEach(function (it, i) {
       var req = reqById[it.requirementId] || {};

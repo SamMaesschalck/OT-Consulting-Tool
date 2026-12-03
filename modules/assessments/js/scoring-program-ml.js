@@ -92,7 +92,9 @@ window.App.ScoringProgramML = (function () {
 
   // ---- per requirement --------------------------------------------------
 
-  function scoreRequirement(req, response, instrument, profile) {
+  // `defaultTargetMl` is the target set for the whole assessment target (the
+  // service, site or product). A requirement's own target wins over it.
+  function scoreRequirement(req, response, instrument, profile, defaultTargetMl) {
     var valMap = levelValueMap(profile);
     var mlId = response ? (response.ml || null) : null;
     var consultantApplicable = response ? response.applicable !== false : true;
@@ -118,7 +120,9 @@ window.App.ScoringProgramML = (function () {
     // targetOverlay is disabled, any stored target value is ignored entirely -
     // capture and report are the achieved-ML profile only.
     var targetEnabled = !!(instrument && instrument.targetOverlay && instrument.targetOverlay.enabled);
-    var targetMlId = (targetEnabled && response) ? (response.targetMl || null) : null;
+    var ownTarget = (targetEnabled && response && isLevelId(response.targetMl)) ? response.targetMl : null;
+    var dflTarget = (targetEnabled && isLevelId(defaultTargetMl)) ? defaultTargetMl : null;
+    var targetMlId = ownTarget || dflTarget;
     var hasTarget  = isLevelId(targetMlId);
     var targetValue = hasTarget ? valMap[targetMlId] : null;
 
@@ -160,6 +164,7 @@ window.App.ScoringProgramML = (function () {
       targetValue: targetValue,
       targetLabel: hasTarget ? levelLabel(targetMlId, profile) : null,
       hasTarget: hasTarget,
+      targetFromDefault: hasTarget && !ownTarget,
       meetsTarget: meetsTarget,
       belowTarget: belowTarget,
       gap: gap,
@@ -283,9 +288,10 @@ window.App.ScoringProgramML = (function () {
     var byR = {};
     (responses || []).forEach(function (r) { byR[r.requirementId || r.outcomeId] = r; });
     var outMap = outOfScopeMap(instrument, target);
+    var defaultTargetMl = (target && isLevelId(target.defaultTargetMl)) ? target.defaultTargetMl : null;
 
     var perRequirement = (instrument.requirements || []).map(function (req) {
-      var it = scoreRequirement(req, byR[req.id], instrument, profile);
+      var it = scoreRequirement(req, byR[req.id], instrument, profile, defaultTargetMl);
       if (Object.prototype.hasOwnProperty.call(outMap, req.elementId)) asOutOfScope(it);
       it.elementName = elementName(req.elementId, instrument);
       it.themeName   = themeName(req.theme, instrument);
@@ -348,7 +354,10 @@ window.App.ScoringProgramML = (function () {
     var roadmap = perRequirement.filter(function (it) {
       if (it.ml === "na" || it.ml === "unknown" || it.ml === null) return it.isNotMet; // never (these aren't not-met)
       if (it.isNotMet) return true;
-      if (anyTargets) return it.belowTarget;
+      // A requirement with a target is on the roadmap when it falls short of
+      // it. One with no target (none set, or only some set) falls back to the
+      // profile rule: ML1 is the lowest maturity, so it is listed.
+      if (it.hasTarget) return it.belowTarget;
       return it.ml === "ML1";
     });
     roadmap.sort(function (a, b) {
@@ -370,8 +379,18 @@ window.App.ScoringProgramML = (function () {
       }
       return a.requirementId.localeCompare(b.requirementId);
     });
+    // A rank the consultant set wins over "not met first": a requirement they
+    // put at 3 prints third, whatever its state. The lead sentence in both
+    // outputs only claims a consultant order when one exists.
+    var rankedCount = roadmap.filter(function (it) { return typeof it.priorityRank === "number"; }).length;
 
     return {
+      defaultTargetMl: targetEnabled ? defaultTargetMl : null,
+      // "none" | "some" | "all": how many applicable requirements carry a
+      // target, which decides how the roadmap describes what it covers.
+      targetsMode: !anyTargets ? "none" : (overall.targetsSet >= overall.total ? "all" : "some"),
+      anyRanked: rankedCount > 0,
+      allRanked: roadmap.length > 0 && rankedCount === roadmap.length,
       instrumentId: instrument.id,
       instrumentTitle: instrument.title,
       perRequirement: perRequirement,

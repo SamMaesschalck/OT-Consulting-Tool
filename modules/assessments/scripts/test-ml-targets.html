@@ -1,0 +1,159 @@
+<!doctype html>
+<!-- Copyright (c) 2026 SolutionsPT. All rights reserved. Proprietary and confidential; licensed use only, see LICENCE.txt. -->
+<html lang="en"><head><meta charset="utf-8"/><title>Maturity targets and roadmap order</title></head>
+<body>
+<!--
+  The maturity instruments (62443-2-4, 2-1:2024, 4-1) carry a target ML: a
+  default for the whole target (service, site or product) and an optional
+  target per requirement, which wins. With no target set the report says
+  "not set" and the roadmap falls back to not met plus ML1.
+
+  The consultant's priority rank wins over "not met first": a requirement
+  ranked 1 prints first whatever its state. The roadmap's lead sentence only
+  claims a consultant order once ranks exist, and Further recommendations only
+  says "already meets its target" of items that have one.
+
+  Checked on the scoring, the capture page, the screen report and the Word
+  document.
+-->
+<script src="harness.js"></script>
+<script>H.app({ docx: true }); H.dom();</script>
+<script>
+var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+function docParas(blob) {
+  return H.unzipText(blob).then(function (parts) {
+    var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    return Array.prototype.map.call(doc.getElementsByTagNameNS(W, "p"), function (p) {
+      return Array.prototype.map.call(p.getElementsByTagNameNS(W, "t"), function (t) { return t.textContent; }).join("");
+    });
+  });
+}
+
+H.test(function (ok, done) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  function btn(root, rx) {
+    return Array.prototype.filter.call(root.querySelectorAll("button"), function (b) { return rx.test((b.textContent || "").trim()); })[0];
+  }
+  function build() {
+    return new Promise(function (res) {
+      A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+    }).then(function (blob) { return blob ? docParas(blob) : []; });
+  }
+  function reportText() { A.UI.go("report"); return main.textContent; }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+    E.newProject(); E.activateInstrument("iec-62443-2-4");
+    var tid = E.state.activeTargetId;
+    var reqs = E.state.instrument.requirements;
+    var r0 = reqs[0].id, r1 = reqs[1].id, r2 = reqs[2].id, r3 = reqs[3].id, r4 = reqs[4].id;
+
+    ok(E.isMLTargetOverlayEnabled(), "62443-2-4 offers a target ML");
+
+    // ---- no targets: profile rule -------------------------------------------
+    E.setResponse(tid, r0, { applicable: true, ml: "not-met" });
+    E.setResponse(tid, r1, { applicable: true, ml: "ML1" });
+    E.setResponse(tid, r2, { applicable: true, ml: "ML2", action: "Write the procedure down." });
+    E.setResponse(tid, r3, { applicable: true, ml: "not-met" });
+    var s = E.scoreActiveTarget();
+    var ids = s.roadmap.map(function (it) { return it.requirementId; });
+    ok(s.targetsMode === "none" && !s.anyTargets, "with no target set, none is in use");
+    ok(ids.length === 3 && ids.indexOf(r2) === -1, "the roadmap holds the not-met and ML1 requirements only", ids.join(","));
+    ok(ids.indexOf(r1) === 2, "not met first, then ML1", ids.join(","));
+    var lead = A.Report.mlRoadmapLead(s);
+    ok(/not met or at ML1/.test(lead) && !/consultant's priority order/.test(lead), "the lead sentence describes the default order, with no claim of a consultant order", lead);
+    var row = s.perRequirement.filter(function (it) { return it.requirementId === r1; })[0];
+    ok(row.hasTarget === false && row.targetMl === null, "a requirement with no target carries none");
+
+    var further = A.Report.furtherRecommendations({ scored: s, instrument: E.state.instrument, engagement: E.state.engagement, activeTarget: { id: tid } });
+    ok(further.length === 1 && further[0].noTarget, "advice on an ML2 requirement with no target is a further recommendation, marked as having no target");
+    var fLead = A.Report.furtherRecommendationsLead(further);
+    ok(!/already meet/.test(fLead) && /No target maturity is set/.test(fLead), "and is not described as meeting a target", fLead);
+
+    var txt = reportText();
+    ok(/Roadmap/.test(txt) && /target not set/.test(txt), "the screen report shows the roadmap without targets, with the target given as not set");
+    ok(!/already meet their target/.test(txt), "and its Further recommendations do not claim a target is met");
+
+    // ---- default target -------------------------------------------------------
+    A.UI.go("ml-element", reqs[0].elementId);
+    var card = main.querySelector(".ml-default-target-card");
+    ok(!!card, "the capture page offers a default target");
+    btn(card, /^ML2$/).click();
+    ok(E.getDefaultTargetMl(tid) === "ML2", "picking ML2 sets the default for the target");
+    ok(!!btn(main, /^Default \(ML2\)$/), "each requirement shows the default it inherits");
+
+    s = E.scoreActiveTarget();
+    row = s.perRequirement.filter(function (it) { return it.requirementId === r1; })[0];
+    ok(row.hasTarget && row.targetMl === "ML2" && row.targetFromDefault && row.belowTarget, "an ML1 requirement is below the ML2 default");
+    row = s.perRequirement.filter(function (it) { return it.requirementId === r2; })[0];
+    ok(row.meetsTarget === true, "an ML2 requirement meets it");
+    ok(s.targetsMode === "all", "every applicable requirement now has a target");
+
+    // A requirement's own target wins.
+    E.setResponse(tid, r2, { targetMl: "ML3" });
+    s = E.scoreActiveTarget();
+    row = s.perRequirement.filter(function (it) { return it.requirementId === r2; })[0];
+    ok(row.targetMl === "ML3" && !row.targetFromDefault && row.belowTarget, "a requirement's own target wins over the default");
+    ok(s.roadmap.some(function (it) { return it.requirementId === r2; }), "and puts it on the roadmap");
+    E.setResponse(tid, r2, { targetMl: null });
+
+    // Clearing the default goes back to the profile rule.
+    E.setDefaultTargetMl(tid, null);
+    ok(E.getDefaultTargetMl(tid) === null && E.scoreActiveTarget().targetsMode === "none", "clearing the default removes it");
+
+    // Only some targets set: a requirement without one still follows the profile rule.
+    E.setResponse(tid, r4, { applicable: true, ml: "ML2", targetMl: "ML3" });
+    s = E.scoreActiveTarget();
+    ids = s.roadmap.map(function (it) { return it.requirementId; });
+    ok(s.targetsMode === "some" && ids.indexOf(r1) !== -1 && ids.indexOf(r4) !== -1, "with some targets set, ML1 without a target stays on the roadmap beside the one below its target", ids.join(","));
+    ok(/where no target is set/.test(A.Report.mlRoadmapLead(s)), "and the lead sentence says what covers the rest");
+    E.setResponse(tid, r4, { targetMl: null, ml: null });
+
+    // ---- ranks win over not met first ------------------------------------------
+    E.setResponse(tid, r1, { priorityRank: 1 });
+    s = E.scoreActiveTarget();
+    ids = s.roadmap.map(function (it) { return it.requirementId; });
+    ok(ids[0] === r1, "an ML1 requirement ranked 1 prints before the not-met ones", ids.join(","));
+    ok(s.anyRanked && !s.allRanked, "some ranks are set");
+    ok(/ranked come first/.test(A.Report.mlRoadmapLead(s)), "the lead says ranked requirements come first", A.Report.mlRoadmapLead(s));
+    E.setResponse(tid, r0, { priorityRank: 2 }); E.setResponse(tid, r3, { priorityRank: 3 });
+    s = E.scoreActiveTarget();
+    ok(s.allRanked && /follows the consultant's priority order/.test(A.Report.mlRoadmapLead(s)), "with every row ranked it follows the consultant's order");
+
+    build().then(function (paras) {
+      var all = paras.join("\n");
+      var p1 = paras.filter(function (p) { return /^P1\s/.test(p); })[0] || "";
+      ok(p1.indexOf(E.state.instrument.requirements[1].code) !== -1, "Word: P1 is the requirement ranked 1", p1);
+      ok(paras.some(function (p) { return /^The roadmap covers every requirement that is not met or at ML1\. It follows the consultant's priority order\.$/.test(p); }),
+         "Word: the roadmap's lead sentence matches the screen");
+      ok(paras.some(function (p) { return /^The roadmap in this report follows the consultant's priority order\./.test(p); }), "Word: the executive summary says the roadmap is in the consultant's order");
+      ok(/Target: not set/.test(all), "Word: a roadmap entry without a target says not set");
+      ok(!/already meet their target/.test(all) && /No target maturity is set for these items/.test(all), "Word: Further recommendations do not claim a target is met");
+
+      // No ranks: the executive summary keeps the pack's sentence.
+      [r0, r1, r3].forEach(function (id) { E.setResponse(tid, id, { priorityRank: null }); });
+      return build();
+    }).then(function (paras) {
+      var pf = (E.getActiveNarrative().executiveSummary.templates || {}).exec_path_forward;
+      ok(paras.some(function (p) { return p.indexOf(pf) === 0; }), "Word: without ranks the executive summary uses the pack's own roadmap sentence");
+      ok(!paras.some(function (p) { return /consultant's priority order/.test(p); }), "Word: and nothing claims a consultant order");
+
+      // The other maturity instruments offer the same, in the wizard too.
+      ["iec-62443-2-1-2024", "iec-62443-4-1"].forEach(function (id) {
+        E.newProject(); A.UI.__forgetWizardPlaces(); E.activateInstrument(id);
+        A.UI.go("ml-wizard");
+        ok(E.isMLTargetOverlayEnabled() && !!btn(main, /^Default \(not set\)$/), id + " offers a target ML, in the wizard as well");
+      });
+      done();
+    }).catch(function (e) { ok(false, "threw: " + e.message); done(); });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+    done();
+  }
+});
+</script>
+</body></html>

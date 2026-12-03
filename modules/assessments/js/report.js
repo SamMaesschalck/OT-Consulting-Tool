@@ -1749,20 +1749,38 @@ window.App.Report = (function () {
     var byId = {};
     catalogue.forEach(function (c) { byId[c.id] = c; });
     var tid = opts.activeTarget && opts.activeTarget.id;
+    // Maturity items say whether they carry a target at all: one with none is
+    // here because it is above the roadmap's floor, not because it meets one.
+    var scoredById = {};
+    if (scored.perRequirement) scored.perRequirement.forEach(function (it) { scoredById[it.requirementId] = it; });
     return (((opts.engagement || {}).responses) || []).filter(function (r) {
       if (tid && r.targetId !== tid) return false;
       if (onRoadmap[r.requirementId]) return false;
       return String(r.action || "").trim() !== "";
     }).map(function (r) {
       var c = byId[r.requirementId] || {};
+      var si = scoredById[r.requirementId];
       return {
         code: c.code || c.id || r.requirementId,
         id: r.requirementId,
         title: c.title || c.name || c.prompt || "",
         action: r.action, owner: r.owner || "", impact: r.impact || "",
-        band: r.priorityBand || ""
+        band: r.priorityBand || "",
+        noTarget: !!(si && si.isLevel && si.hasTarget === false)
       };
     });
+  }
+
+  // The sentence that opens Further recommendations, shared by the screen and
+  // the document. "Already meets its target" is only true of rows that have one.
+  function furtherRecommendationsLead(rows) {
+    var none = rows.filter(function (r) { return r.noTarget; }).length;
+    if (none === 0) return "These items already meet their target, so they are not counted as outstanding work. The consultant judged them worth doing all the same.";
+    if (none === rows.length) return "No target maturity is set for these items and none is below ML2, so they are not on the roadmap and are not counted as outstanding work. The consultant judged them worth doing all the same.";
+    return "These items are not on the roadmap: each meets its target or, where no target is set, is at ML2 or above. They are not counted as outstanding work. The consultant judged them worth doing all the same.";
+  }
+  function furtherRecommendationsSub(rows) {
+    return rows.some(function (r) { return r.noTarget; }) ? "advice on items not on the roadmap" : "advice recorded where the target is already met";
   }
 
   // A row the consultant can open to edit the plan behind it. Same gesture as
@@ -1787,12 +1805,11 @@ window.App.Report = (function () {
     return h("div", { class: "card" }, [
       h("div", { class: "card-h" }, [
         h("h2", { text: "Further recommendations" }),
-        h("span", { class: "sub", text: "advice recorded where the target is already met" })
+        h("span", { class: "sub", text: furtherRecommendationsSub(rows) })
       ]),
       h("div", { class: "card-b" }, [
         h("p", { class: "muted", style: "margin-top:0;", text:
-          "These items already meet their target, so they are not counted as outstanding work. The consultant judged them worth doing all the same." +
-          (edit ? " Click a row to edit it." : "") }),
+          furtherRecommendationsLead(rows) + (edit ? " Click a row to edit it." : "") }),
         h("table", { class: "tbl" }, [
           h("thead", null, [h("tr", null, [
             h("th", { text: "Item" }),
@@ -3450,18 +3467,41 @@ window.App.Report = (function () {
     return cards;
   }
 
+  // What the ML roadmap covers and in what order, in one place so the screen
+  // and the Word document say the same thing. The order sentence only claims
+  // a consultant order when ranks have been set.
+  function mlRoadmapLead(scored) {
+    var mode = scored.targetsMode || (scored.anyTargets ? "all" : "none");
+    var covers = mode === "all" ? "The roadmap covers every requirement below its target maturity."
+      : mode === "some" ? "The roadmap covers every requirement below its target maturity and, where no target is set, every requirement that is not met or at ML1."
+      : "The roadmap covers every requirement that is not met or at ML1.";
+    var order = scored.allRanked ? "It follows the consultant's priority order."
+      : scored.anyRanked ? "Requirements the consultant ranked come first, in that order, then the rest with those not met first."
+      : mode === "none" ? "Those not met come first, then those at ML1."
+      : "Those not met come first, then the rest by size of shortfall.";
+    return covers + " " + order;
+  }
+  function mlRoadmapEmptyText(scored) {
+    var mode = scored.targetsMode || (scored.anyTargets ? "all" : "none");
+    return mode === "all" ? "Every requirement meets its target maturity."
+      : mode === "some" ? "Every requirement with a target meets it, and none without one is not met or at ML1."
+      : "No requirement was recorded as not met or at ML1.";
+  }
+  function mlTargetText(it) {
+    return it.hasTarget ? it.targetMl : "not set";
+  }
+
   function mlRoadmapCard(scored, planning) {
     return remediationRoadmapCard({
       title: "Roadmap",
       scored: scored,
       planning: planning,
-      emptyText: scored.anyTargets ? "Every requirement meets its target ML." : "There are no not-met or ML1 requirements to prioritise.",
+      emptyText: mlRoadmapEmptyText(scored),
       mainHead: "Requirement",
       stateHead: "Achieved ML",
-      leadStatic: (scored.anyTargets ? "The roadmap lists every requirement below its target ML" : "The roadmap lists every not-met or ML1 requirement") +
-        ", with Not met first and the rest by size of shortfall. The consultant sets the priority, owner, business impact and recommended action.",
+      leadStatic: mlRoadmapLead(scored) + " The consultant sets the priority, owner, business impact and recommended action.",
       mainCell: function (it) {
-        return remediationMainCell(it, it.elementId + (it.hasTarget ? "  ·  target " + it.targetMl : ""));
+        return remediationMainCell(it, it.elementId + "  ·  target " + mlTargetText(it));
       },
       statePill: function (it) {
         return h("span", { class: "pill " + mlBandForLevel(it.ml), text: it.mlLabel });
@@ -3502,10 +3542,9 @@ window.App.Report = (function () {
     // Findings by SPE (not-met + lowest-ML named, with evidence).
     mlFindingsCard(scored, instrument).forEach(function (c) { container.appendChild(c); });
 
-    // Roadmap of shortfalls - only when the target overlay is on. With the
-    // overlay off, the report is the achieved-ML profile (not-met is still
-    // surfaced as a floor finding in the findings above).
-    if (scored.anyTargets) container.appendChild(mlRoadmapCard(scored, opts.planning));
+    // Roadmap: the same list the Word document prints, with or without
+    // targets. It is also where the consultant drags rows into priority order.
+    container.appendChild(mlRoadmapCard(scored, opts.planning));
 
     // Standing prose + cover sheet close the preview.
     var mlBoiler = boilerplateStack([
@@ -4702,6 +4741,9 @@ window.App.Report = (function () {
     // Shared with the Word exporter so advice recorded against something that
     // already meets its target reaches the document as well as the screen.
     furtherRecommendations: furtherRecommendations,
+    furtherRecommendationsLead: furtherRecommendationsLead,
+    mlRoadmapLead: mlRoadmapLead,
+    mlRoadmapEmptyText: mlRoadmapEmptyText,
     // Shared so the screen and the document split the consultant's next-steps
     // text into the same lines, scaffold the same first draft, and mark the
     // same lines as prompts still to be filled in.

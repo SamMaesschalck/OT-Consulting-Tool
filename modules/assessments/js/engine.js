@@ -2039,6 +2039,23 @@ window.App.Engine = (function () {
     emit("targets-changed", state.engagement.targets);
     return true;
   }
+  // Default target ML for one target (the service, site or product), applied
+  // to every requirement that has no target of its own. Kept on the target,
+  // like elementScope, so it rides the same save and load.
+  function getDefaultTargetMl(targetId) {
+    var t = findTarget(targetId);
+    var v = t && t.defaultTargetMl;
+    return (v === "ML1" || v === "ML2" || v === "ML3" || v === "ML4") ? v : null;
+  }
+  function setDefaultTargetMl(targetId, ml) {
+    if (!isMLTargetOverlayEnabled()) return false;
+    var t = findTarget(targetId);
+    if (!t) return false;
+    if (ml === "ML1" || ml === "ML2" || ml === "ML3" || ml === "ML4") t.defaultTargetMl = ml;
+    else delete t.defaultTargetMl;
+    emit("targets-changed", state.engagement.targets);
+    return true;
+  }
   function getOutOfScopeElements(targetId) {
     var ML = window.App.ScoringProgramML;
     var map = ML ? ML.outOfScopeMap(state.instrument, findTarget(targetId)) : {};
@@ -2192,6 +2209,8 @@ window.App.Engine = (function () {
     getElementScopeNote: getElementScopeNote,
     setElementInScope: setElementInScope,
     setElementScopeNote: setElementScopeNote,
+    getDefaultTargetMl: getDefaultTargetMl,
+    setDefaultTargetMl: setDefaultTargetMl,
     getOutOfScopeElements: getOutOfScopeElements,
     // NIS2
     getNIS2Categories: getNIS2Categories,

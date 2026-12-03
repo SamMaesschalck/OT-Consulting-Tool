@@ -1675,8 +1675,8 @@ window.App.Data.instruments["iec-62443-2-1-2024"].instrument = {
                                          ]
                       },
     "targetOverlay":  {
-                          "enabled":  false,
-                          "_note":  "Optional. Off by default. When enabled, each requirement gains an optional target ML (from risk / 62443-3-2). Report then adds achieved-vs-target gap and the roadmap targets shortfalls. When off, the report shows the achieved-ML profile only.",
+                          "enabled":  true,
+                          "_note":  "On. Each target can set a default target ML and each requirement can set its own (from risk / 62443-3-2). Report then adds achieved-vs-target gap and the roadmap targets shortfalls. When off, the report shows the achieved-ML profile only.",
                           "targetScale":  [
                                               "ML1",
                                               "ML2",

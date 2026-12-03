@@ -2587,8 +2587,8 @@ window.App.Data.instruments["iec-62443-2-4"].instrument = {
                                          ]
                       },
     "targetOverlay":  {
-                          "enabled":  false,
-                          "_note":  "Optional. Off by default. When enabled, each requirement gains an optional target ML, usually set from the contract. When off, the report shows the achieved-ML profile only.",
+                          "enabled":  true,
+                          "_note":  "On. Each target can set a default target ML and each requirement can set its own, usually set from the contract. When off, the report shows the achieved-ML profile only.",
                           "targetScale":  [
                                               "ML1",
                                               "ML2",
