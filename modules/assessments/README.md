@@ -105,7 +105,29 @@ removed again.
 Excel workbook, all from the same result. The consultant can rename, hide,
 rewrite and reorder report sections, add glossary terms and edit the proposed
 next steps; every change is saved in the project file and applies to both screen
-and Word.
+and Word. In the consultant's own text a blank line starts a paragraph, and in
+top priorities and next steps the lines of a group print as bullets
+(`scripts/test-narrative-paragraphs.html`). The Word report options card turns
+business impact and owner off for the whole report (`reportNarrative.hideImpact`
+/ `hideOwner`); a field that prints but is empty prints the red prompt
+(`scripts/test-report-fields.html`).
+
+**Maturity reports (62443-2-4, 2-1:2024, 4-1).** A default target ML per target
+(`target.defaultTargetMl`) and an optional target per requirement, which wins;
+with no target the report says "not set" and the requirement is on the roadmap
+when not met or at ML1. A priority rank set by the consultant comes before "not
+met first", and the roadmap only claims the consultant's order once ranks exist
+(`scripts/test-ml-targets.html`). Findings by area are a table per area of every
+requirement with its ID, rating, target and a one-line finding
+(`scripts/test-ml-findings-table.html`). For 62443-2-4 an Owner-operator option
+(`reportNarrative.ownerOperator`) rewords the executive summary, caveat and
+"Why this matters" for one organisation, from the pack's `ownerOperator.overrides`
+and each requirement's `rationaleOwnerOperator` (`scripts/test-owner-operator.html`).
+
+**Draft and Final.** The Issue check on the report page lists everything that
+prints red. A draft prints it; a Final can still go out after the export dialog
+asks once ("Issue Final anyway"), and leaves every red prompt out, label and all.
+A Final is always locked and marked as final (`scripts/test-issue-final.html`).
 
 **Word preview.** Beside the report page, under Report in the sidebar, the Word
 report as Export Word makes it, page by page: the cover, document control, then
@@ -365,11 +387,11 @@ The notice appears in the app (sidebar foot, plus the home screen in the assessm
 
 ## Version
 
-The tool is **v0.7.2** (0.7.2). That is the suite version, one number for every tool in the suite (this one, the risk tool, the report review tool and the document tool), so every file in a release carries the same version. `js/version.js` is a synced copy: the one place to change it is the repository's `shared/version.js`, and `tools/sync-shared.ps1` copies it into each module (`-Check` fails on drift). `js/product.js` gives the version this module's name, so `App.Version.product` is "OT Cyber Assessment Tool". Every release reads it from there:
+The tool is **v0.7.3** (0.7.3). That is the suite version, one number for every tool in the suite (this one, the risk tool, the report review tool and the document tool), so every file in a release carries the same version. `js/version.js` is a synced copy: the one place to change it is the repository's `shared/version.js`, and `tools/sync-shared.ps1` copies it into each module (`-Check` fails on drift). `js/product.js` gives the version this module's name, so `App.Version.product` is "OT Cyber Assessment Tool". Every release reads it from there:
 
 - **In the tool:** a badge beside the name in the header, the sidebar notice, and the licence pop-up.
 - **In project files:** each saved project records `createdWithVersion` and `savedWithVersion`, so a project sent back says which release made it. A project last saved by a newer release than the one opening it gets a warning. Files saved before versions were recorded get no `createdWithVersion`.
-- **In releases:** the single file is named `OT Cyber Assessment Tool v0.7.2.html`, and the desktop exe is `OT Cyber Assessment Tool v0.7.2.exe` with file version 0.7.2.
+- **In releases:** the single file is named `OT Cyber Assessment Tool v0.7.3.html`, and the desktop exe is `OT Cyber Assessment Tool v0.7.3.exe` with file version 0.7.3.
 - **Never in a report.** Word and Excel exports carry no version information, either in the text or in the file properties. `scripts/test-review-leak.html` opens real exports of six demos and fails if the version appears anywhere in them; `scripts/test-version.html` checks the version in the tool and the project files.
 
 To release a new version, edit `shared/version.js`, run `tools/sync-shared.ps1`, update the pinned numbers in `scripts/test-version.html`, commit, then run `tools/release.ps1` (or build one module with `tools/build.ps1 -Module assessments -As both -SelfTest`). `module.json` is what the packaging scripts read: the product name, entry page, test pages, parity check page and the exe's app id and self-test.
