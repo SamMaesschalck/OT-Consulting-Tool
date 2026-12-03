@@ -4,11 +4,11 @@
 <body>
 <!--
   Each roadmap entry carries a business impact, a recommended action and an
-  owner. The report leaves out a field that is empty, rather than printing
-  "To be completed by the consultant" or "To be assigned", and the consultant
-  can turn business impact and owner off for the whole report from the Word
-  report options on the report page. The report page lists the entries still
-  missing a plan as a warning that never blocks Final.
+  owner. The consultant can turn business impact and owner off for the whole
+  report from the Word report options on the report page, and then they are
+  left out. A field that is printed but empty prints the red "To be completed
+  by the consultant" prompt, and the ready-to-issue check lists it as still
+  to write. A switched-off field is never asked for.
 
   Checked for 62443-2-4 and the NCSC CAF, on screen and in Word.
 -->
@@ -35,6 +35,12 @@ H.test(function (ok, done) {
         E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
     }).then(function (blob) { return blob ? docText(blob) : ""; });
   }
+  // The ready-to-issue check, run over the documents an export would write.
+  function checkNow() {
+    var I = A.UI.__issue, jobs = I.jobs(E.state.engagement.targets.map(function (t) { return t.id; }), "per");
+    return new Promise(function (res) { I.run(jobs, function (err, list) { res(list || []); }); });
+  }
+  function count(txt, s) { return txt.split(s).length - 1; }
   function optionBox(cls) { return main.querySelector("input." + cls); }
   function toggle(cls) { var cb = optionBox(cls); cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); }
   function roadmapHeads() {
@@ -56,16 +62,17 @@ H.test(function (ok, done) {
     ok(!!optionBox("opt-print-impact") && optionBox("opt-print-impact").checked && optionBox("opt-print-owner").checked,
        label + ": the report page offers both switches, on by default");
     ok(roadmapHeads().indexOf("Owner") !== -1, label + ": the screen roadmap has an Owner column", roadmapHeads().join("|"));
-    var warn = Array.prototype.filter.call(main.querySelectorAll(".issue-line.warn"), function (l) { return /missing a recommended action/.test(l.textContent); })[0];
-    ok(!!warn, label + ": the entry with no plan is listed as a warning");
-    ok(!Array.prototype.some.call(main.querySelectorAll(".issue-line.block"), function (l) { return /business impact|recommended action/i.test(l.textContent); }),
-       label + ": and not as a blocker");
-
-    return build().then(function (txt) {
+    return checkNow().then(function (list) {
+      var fields = list.filter(function (p) { return p.where && p.where.kind === "item" && p.where.itemId === ids[1]; })
+        .map(function (p) { return p.where.field; }).sort().join(",");
+      ok(fields === "action,impact,owner", label + ": the issue check lists the empty entry's impact, action and owner as still to write", fields);
+      return build();
+    }).then(function (txt) {
       ok(txt.indexOf("Business impact: " + IMPACT) !== -1 && txt.indexOf("Recommended action: " + ACTION) !== -1 && txt.indexOf("Owner: " + OWNER) !== -1,
          label + ": Word prints the plan that was written");
-      ok(!/To be completed by the consultant/.test(txt) && !/Owner: To be assigned/.test(txt),
-         label + ": and leaves the empty fields out");
+      ok(count(txt, "Business impact: To be completed by the consultant") >= 1 && count(txt, "Recommended action: To be completed by the consultant") >= 1 &&
+         count(txt, "Owner: To be completed by the consultant") >= 1,
+         label + ": and a red prompt for each empty field");
 
       A.UI.go("report");
       toggle("opt-print-impact"); toggle("opt-print-owner");
@@ -76,7 +83,14 @@ H.test(function (ok, done) {
       return build();
     }).then(function (txt) {
       ok(txt.indexOf(IMPACT) === -1 && txt.indexOf(OWNER) === -1, label + ": Word leaves business impact and owner out");
-      ok(txt.indexOf("Recommended action: " + ACTION) !== -1, label + ": and still prints the action");
+      ok(!/(Business impact|Owner): /.test(txt), label + ": with no prompt for them either, even where they are empty");
+      ok(txt.indexOf("Recommended action: " + ACTION) !== -1 && count(txt, "Recommended action: To be completed by the consultant") >= 1,
+         label + ": the action still prints, and still prompts where it is empty");
+      return checkNow();
+    }).then(function (list) {
+      var fields = list.filter(function (p) { return p.where && p.where.kind === "item" && p.where.itemId === ids[1]; })
+        .map(function (p) { return p.where.field; }).join(",");
+      ok(fields === "action", label + ": the issue check then asks only for the action", fields);
       A.UI.go("report");
       toggle("opt-print-impact"); toggle("opt-print-owner");
       ok(E.getReportNarrative().hideImpact !== true && E.getReportNarrative().hideOwner !== true, label + ": ticking again turns them back on");

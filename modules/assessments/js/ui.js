@@ -9051,24 +9051,6 @@ window.App.UI = (function () {
     };
   }
 
-  // Roadmap entries with plan fields left empty. The report leaves an empty
-  // field out rather than printing a prompt, so this is a reminder, never a
-  // reason to keep Final shut. A field switched off for the report is not
-  // asked for.
-  function planGapWarning(out, pre, tid, r) {
-    var rn = E.getReportNarrative();
-    var wantImpact = rn.hideImpact !== true;
-    var empty = function (v) { return !String(v || "").trim(); };
-    var gaps = (r.roadmap || []).filter(function (it) {
-      return !it.toAssess && (empty(it.action) || (wantImpact && empty(it.impact)));
-    });
-    if (!gaps.length) return;
-    var first = gaps[0], firstId = first.itemId || first.requirementId || first.outcomeId || first.id;
-    out.push({ cls: "warn",
-      text: pre + gaps.length + " roadmap entr" + (gaps.length === 1 ? "y is" : "ies are") + " missing a recommended action" +
-        (wantImpact ? " or business impact" : "") + ".",
-      label: "Open first", go: function () { openPlanFor(firstId, tid); } });
-  }
 
   function issueWarnings() {
     var out = [];
@@ -9092,7 +9074,6 @@ window.App.UI = (function () {
           out.push({ cls: "warn", text: pre + (na.length === 1 ? na[0].frId + " is" : joinAnd(na.map(function (f) { return f.frId; })) + " are") + " not assessed yet.",
             label: "Go to", go: function () { setTargetThen(tid, function () { go("fr", na[0].frId); }); } });
         }
-        planGapWarning(out, pre, tid, r);
         var toAssess = (r.roadmap || []).filter(function (it) { return it.toAssess; });
         if (toAssess.length) {
           out.push({ cls: "warn", text: pre + toAssess.length + " roadmap entr" + (toAssess.length === 1 ? "y is" : "ies are") + " still To assess.",
@@ -9101,7 +9082,6 @@ window.App.UI = (function () {
         return;
       }
       if (fam === "risk-appetite-coherence") return;   // its incomplete prompt says so
-      planGapWarning(out, pre, tid, r);
       var un = unansweredOn(tid, r);
       if (un.items.length) {
         out.push({ cls: "warn", text: pre + un.items.length + " of " + un.total + " items not answered yet.",
