@@ -1293,11 +1293,20 @@ window.App.UI = (function () {
       return targets.map(function (t) { return t.id; }).filter(function (id) { return checks[id].checked; });
     }
 
-    // Word only: draft or final. Final stays shut while the issue check finds
-    // anything that would print red in the documents this export would write
-    // (the same jobs, so the same answer as the report page). The last choice
-    // is remembered on the assessment; a new one starts as a draft.
+    // Word only: draft or final. The issue check counts what would print red
+    // in the documents this export would write (the same jobs, so the same
+    // answer as the report page). A final can still go out with things left
+    // to write: the Export button asks once, in the dialog, and the final
+    // leaves them out. Final is shut only while the check runs or if it
+    // fails. The last choice is remembered on the assessment; a new one
+    // starts as a draft.
     var issueAs = "draft", issueBlock = null, blocked = true, checkSeq = 0, userPicked = false;
+    var pending = 0, finalConfirmed = false, confirmNote = null, exportBtn = null;
+    var resetFinalConfirm = function () {
+      finalConfirmed = false;
+      if (confirmNote) { confirmNote.textContent = ""; confirmNote.style.display = "none"; }
+      if (exportBtn) exportBtn.textContent = "Export";
+    };
     var recheck = function () {};
     var paintReviewNote = null;
     if (kind === "docx") {
@@ -1313,6 +1322,7 @@ window.App.UI = (function () {
       var issueNote = h("p", { class: "export-issue-note muted" });
       var setIssue = function (which) {
         if (which === "final" && blocked) return;
+        if (which !== issueAs) resetFinalConfirm();
         issueAs = which;
         draftBtn.classList.toggle("active", which === "draft");
         finalBtn.classList.toggle("active", which === "final");
@@ -1330,6 +1340,8 @@ window.App.UI = (function () {
         var seq = ++checkSeq;
         if (paintReviewNote) paintReviewNote();
         setBlocked(true);
+        resetFinalConfirm();
+        pending = 0;
         issueNote.className = "export-issue-note muted";
         issueNote.textContent = ids.length ? "Checking whether the report is ready to issue…" : "";
         if (!ids.length) return;
@@ -1343,9 +1355,12 @@ window.App.UI = (function () {
           }
           var n = issueBlockerLines(list).length;
           if (n) {
-            issueNote.className = "export-issue-note blocked";
-            issueNote.appendChild(document.createTextNode("Final is not available yet. " + n + " item" + (n === 1 ? " is" : "s are") +
-              " still to write. "));
+            // Final stays available; the Export button asks before it goes.
+            pending = n;
+            setBlocked(false);
+            issueNote.className = "export-issue-note warn";
+            issueNote.appendChild(document.createTextNode(n + " item" + (n === 1 ? " is" : "s are") +
+              " still to write. A Final leaves " + (n === 1 ? "it" : "them") + " out. "));
             issueNote.appendChild(h("button", { type: "button", class: "issue-go", text: "See what is left", onClick: function () {
               closeModal();
               revealOnReport('[data-check-anchor="issue-check"]');
@@ -1382,17 +1397,19 @@ window.App.UI = (function () {
         });
       };
       if (window.App.Review) { paintReviewNote(); window.App.Review.refresh(paintReviewNote); }
+      confirmNote = h("p", { class: "export-issue-note blocked export-final-confirm", style: "display:none;" });
       issueBlock = h("div", { class: "export-issue" }, [
         h("h3", { style: "margin:14px 0 6px; font-size:13px;", text: "Issue as" }),
         h("div", { class: "scope-choices", style: "margin-bottom:0;" }, [draftBtn, finalBtn]),
         issueNote,
+        confirmNote,
         reviewNote
       ]);
       Object.keys(checks).forEach(function (id) { checks[id].addEventListener("change", recheck); });
     }
     var many = targets.length > 1;
 
-    var exportBtn = h("button", { class: "btn primary", text: "Export" });
+    exportBtn = h("button", { class: "btn primary", text: "Export" });
     exportBtn.addEventListener("click", function () {
       var ids = selectedIds();
       if (!ids.length) { toast("Select at least one " + noun + ".", "warn"); return; }
@@ -1400,7 +1417,17 @@ window.App.UI = (function () {
         toast("An organisation-wide report needs at least two " + pluralLabel(noun) + " assessed in this file.", "warn"); return;
       }
       if (kind === "docx" && issueAs === "final" && blocked) {
-        toast("The report still has text to write, so it cannot be issued as final.", "warn"); return;
+        toast("Wait for the check to finish, or export a draft.", "warn"); return;
+      }
+      // A final with things still to write: asked here, in the dialog, so the
+      // second click is the one that saves (a browser confirm can cost the
+      // save dialog its user gesture).
+      if (kind === "docx" && issueAs === "final" && pending > 0 && !finalConfirmed) {
+        finalConfirmed = true;
+        confirmNote.textContent = pending + " item" + (pending === 1 ? " is" : "s are") + " still to write and will be left out of the Final. Issue it anyway?";
+        confirmNote.style.display = "";
+        exportBtn.textContent = "Issue Final anyway";
+        return;
       }
       closeModal();
       if (kind === "docx" && issueAs !== (E.getReportNarrative().issueAs || "draft")) E.setReportNarrative({ issueAs: issueAs });
@@ -8844,7 +8871,8 @@ window.App.UI = (function () {
   //   blockers  anything the Word report would print in red, read from the
   //             Word build itself (ExportDOCX.issueCheck) over exactly the
   //             documents the export would write (docxJobs), so the list and
-  //             the document cannot disagree. Any blocker keeps Final shut.
+  //             the document cannot disagree. A final can still go out after
+  //             the export dialog asks; it leaves these out.
   //   warnings  blank document control, items not yet answered, 62443 Security
   //             Levels not assessed or entries still To assess. Worth a look,
   //             but a final can go out with them.
@@ -9213,7 +9241,7 @@ window.App.UI = (function () {
     card.appendChild(h("div", { class: "card-h" }, [h("h2", { text: "Issue check" }), pill]));
     var b = h("div", { class: "card-b" });
     if (state === "blocked") {
-      b.appendChild(h("p", { class: "issue-lead", text: "These print in red in the Word report and block Final. Fill them in here, because changes made in Word are not read back into the tool." }));
+      b.appendChild(h("p", { class: "issue-lead", text: "These print in red in a draft and are left out of a Final. Fill them in here, because changes made in Word are not read back into the tool." }));
       b.appendChild(issueList("block", blockers));
     } else if (state === "ready") {
       b.appendChild(h("p", { class: "issue-lead", text: "Nothing in the Word report is left to write." }));

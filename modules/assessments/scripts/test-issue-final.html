@@ -7,14 +7,16 @@
   A Word report goes out as a draft or a final. Built for real and unzipped:
     final  Status Final in document control, read-only protection with
            enforcement and no password, marked as final (_MarkAsFinal), no red
-           prompt anywhere, no DRAFT watermark, the plain file name; refused
-           outright while anything would still print red;
+           prompt anywhere, no DRAFT watermark, the plain file name; with
+           something still to write it is still written, locked, with the
+           red prompt left out;
     draft  a DRAFT watermark in every header and on the cover, Status Draft,
            no protection, no mark, "-draft" in the file name.
   Neither carries the tool's version, and every XML part still parses. Then
-  the export dialog: Final is shut while the check finds anything, opens once
-  it is all written, writes a final file, and is remembered for next time;
-  Excel is not asked.
+  the export dialog: Final is shut only while the check runs; with something
+  still to write the dialog says so and Export asks once, in the dialog,
+  before writing the final; it is remembered for next time; Excel is not
+  asked.
 -->
 <script src="harness.js"></script>
 <script>H.app({ docx: true, xlsx: true, tours: H.ALL_TOURS }); H.dom();</script>
@@ -128,14 +130,30 @@ H.test(function (ok, done) {
          id + " draft: neither protected nor marked as final");
       ok(wellFormed(parts).length === 0, id + " draft: every XML part parses", wellFormed(parts).join(", "));
       ok(versionHits(parts).length === 0, id + " draft: no tool version anywhere", versionHits(parts).join(" | "));
-      // Take one thing away again: a final is refused, a draft is not.
+      // Take one thing away again: the final is still written, locked, with
+      // the red prompt left out; the draft prints it.
       E.setReportNarrative({ nextSteps: "" });
-      return build("final");
-    }).then(function (r) {
-      ok(!!r.err && !r.blob && /cannot be issued as final/.test(r.err.message), id + ": with something still to write a final is refused", r.err && r.err.message);
-      return build("draft");
-    }).then(function (r) {
-      ok(!!r.blob, id + ": while a draft still builds");
+      return check();
+    }).then(function (list) {
+      var gone = ((list || []).filter(function (p) { return p.where && p.where.kind === "nextSteps"; })[0] || {}).text || "";
+      ok(!!gone, id + ": the cleared next steps are listed as still to write", JSON.stringify(list));
+      return build("final").then(function (r) { return { r: r, gone: gone }; });
+    }).then(function (x) {
+      ok(!!x.r.blob, id + ": with something still to write a final still builds", x.r.err && x.r.err.message);
+      return (x.r.blob ? H.unzipText(x.r.blob) : Promise.resolve([])).then(function (parts) {
+        var docx = part(parts, "word/document.xml");
+        ok(!!docx && docx.indexOf(x.gone) === -1 && !/E00000/i.test(docx) && !/w:val="PlaceholderText"/.test(docx),
+           id + ": and leaves the red prompt out");
+        ok(/_MarkAsFinal/.test(part(parts, "docProps/custom.xml")) && /documentProtection/.test(part(parts, "word/settings.xml")),
+           id + ": still locked and marked as final");
+        ok(wellFormed(parts).length === 0, id + ": every XML part still parses", wellFormed(parts).join(", "));
+        return build("draft").then(function (r) { return { r: r, gone: x.gone }; });
+      });
+    }).then(function (x) {
+      ok(!!x.r.blob, id + ": while a draft still builds");
+      return H.unzipText(x.r.blob).then(function (parts) {
+        ok(part(parts, "word/document.xml").indexOf(x.gone) !== -1, id + ": and prints the prompt in red");
+      });
     });
   });
 
@@ -182,8 +200,32 @@ H.test(function (ok, done) {
     ok(finalBtn() && finalBtn().hasAttribute("disabled") && /active/.test(draftBtn().className), "Final starts shut and Draft chosen, until the check has run");
     return wait(checked);
   }).then(function () {
-    ok(finalBtn().hasAttribute("disabled"), "with something still to write, Final stays shut");
-    ok(/Final is not available yet. 1 item is still to write/.test(noteText()), "and the dialog says why", noteText());
+    ok(!finalBtn().hasAttribute("disabled") && /active/.test(draftBtn().className), "with something still to write, Final can be chosen but Draft stays picked");
+    ok(/^1 item is still to write\. A Final leaves it out\./.test(noteText()), "and the dialog says what a Final would leave out", noteText());
+    // Final with something left: Export asks once, in the dialog.
+    finalBtn().click();
+    saved = [];
+    var exp = function () { return Array.prototype.filter.call(dialog().querySelectorAll("button.btn.primary"), function (b) { return /^(Export|Issue Final anyway)$/.test(b.textContent); })[0]; };
+    exp().click();
+    var ask = dialog() && dialog().querySelector(".export-final-confirm");
+    ok(!!dialog() && saved.length === 0 && ask && ask.style.display !== "none" && /1 item is still to write and will be left out of the Final/.test(ask.textContent),
+       "Export first asks, in the dialog, and writes nothing yet", ask && ask.textContent);
+    ok(exp().textContent === "Issue Final anyway", "the button now says what it will do");
+    draftBtn().click(); finalBtn().click();
+    ok(exp().textContent === "Export" && ask.style.display === "none", "changing the choice asks again");
+    exp().click(); exp().click();
+    return wait(function () { return saved.length > 0; });
+  }).then(function () {
+    ok(saved.length === 1 && !/draft/i.test(saved[0].name), "confirmed, the final is written", saved[0] && saved[0].name);
+    return H.unzipText(saved[0].blob);
+  }).then(function (parts) {
+    var docx = part(parts, "word/document.xml");
+    ok(/_MarkAsFinal/.test(part(parts, "docProps/custom.xml")) && !/E00000/i.test(docx) && !/w:val="PlaceholderText"/.test(docx),
+       "locked, with nothing in red");
+    E.setReportNarrative({ issueAs: "draft" });
+    I.beginExport("docx");
+    return wait(checked);
+  }).then(function () {
     var link = Array.prototype.filter.call(dialog().querySelectorAll("button"), function (b) { return b.textContent === "See what is left"; })[0];
     ok(!!link, "with a link to the check");
     link.click();
@@ -217,7 +259,7 @@ H.test(function (ok, done) {
     I.beginExport("docx");
     return wait(checked);
   }).then(function () {
-    ok(finalBtn().hasAttribute("disabled") && /active/.test(draftBtn().className), "but falls back to Draft while something is left to write");
+    ok(!finalBtn().hasAttribute("disabled") && /active/.test(draftBtn().className), "but opens on Draft while something is left to write");
     cancel();
     // Excel is a working file: no draft or final, and a single target still
     // exports straight away.

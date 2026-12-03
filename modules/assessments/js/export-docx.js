@@ -346,10 +346,53 @@ window.App.ExportDOCX = (function () {
     cfg.sections.forEach(function (s) { collectPlaceholders(s.children, issues); });
     if (opts && Array.isArray(opts.sectionProbe)) probeSections(cfg.sections, engagement, opts.sectionProbe);
     if (!isFinal(opts) && !(opts && opts.issueCheck)) markDraft(cfg.sections);
+    // A final never prints red: whatever is still to write is left out (the
+    // consultant confirmed that when they chose Final). doc.__issues still
+    // lists it, so the caller can say what was left out.
+    if (isFinal(opts) && !(opts && opts.issueCheck) && issues.length) {
+      cfg.sections.forEach(function (s) { s.children = withoutPlaceholders(s.children || []); });
+    }
     var doc = new (window.docx.Document)(cfg);
-    if (isFinal(opts) && !issues.length) lockAsFinal(doc);
+    if (isFinal(opts)) lockAsFinal(doc);
     doc.__issues = issues;
     return doc;
+  }
+
+  // A node that carries a red prompt anywhere inside it.
+  function carriesPlaceholder(n) {
+    if (!n || typeof n !== "object") return false;
+    if (n.__placeholder) return true;
+    return Array.isArray(n.root) && n.root.some(carriesPlaceholder);
+  }
+  // The section's children with every paragraph that prints red removed:
+  // a prompt paragraph, or a "Label: prompt" line whose value is the prompt.
+  // Down through tables, where an emptied cell keeps one blank paragraph (a
+  // cell must hold one). A heading left with nothing under it goes too.
+  function withoutPlaceholders(children) {
+    function prune(nodes) {
+      return nodes.filter(function (n) { return !(isParagraph(n) && carriesPlaceholder(n)); }).map(function (n) {
+        if (n && !isParagraph(n) && Array.isArray(n.root) && carriesPlaceholder(n)) {
+          n.root = prune(n.root);
+          if (n.rootKey === "w:tc" && !n.root.some(isParagraph)) n.root.push(new window.docx.Paragraph({ children: [] }));
+        }
+        return n;
+      });
+    }
+    var dropped = children.map(function (n) { return isParagraph(n) && carriesPlaceholder(n); });
+    var out = [];
+    children.forEach(function (n, i) {
+      if (dropped[i]) return;
+      var lvl = n && n.__headingLevel;
+      if (lvl) {
+        var j = i + 1, any = false, allGone = true;
+        while (j < children.length && !(children[j] && children[j].__headingLevel && children[j].__headingLevel <= lvl)) {
+          any = true; if (!dropped[j]) { allGone = false; break; } j++;
+        }
+        if (any && allGone) return;
+      }
+      out.push(n);
+    });
+    return prune(out);
   }
 
   // A bare paragraph carrying a page break, so the next content starts on a
@@ -426,7 +469,8 @@ window.App.ExportDOCX = (function () {
   // light diagonal DRAFT watermark on every page and Status Draft in document
   // control. A final carries Status Final, opens read-only (document
   // protection with no password, so the consultant can still lift it) and is
-  // marked as final; it is refused outright while any prompt would print.
+  // marked as final. It never prints a red prompt: anything still to write is
+  // left out of it, after the export dialog has asked the consultant.
   function isFinal(opts) { return !!(opts && opts.issueStatus === "final"); }
   function statusLabel(opts) { return isFinal(opts) ? "Final" : "Draft"; }
 
@@ -528,16 +572,11 @@ window.App.ExportDOCX = (function () {
   }
 
   // The single way a built document becomes a file. A ready-to-issue check
-  // stops here and hands back what would print red; a final with anything
-  // still to write is refused rather than written.
+  // stops here and hands back what would print red. A final is written with
+  // its red prompts left out (makeDoc); the export dialog asks first.
   function packDoc(doc, opts, callback) {
     var issues = doc.__issues || [];
     if (opts && opts.issueCheck) { callback(null, { placeholders: issues }); return; }
-    if (isFinal(opts) && issues.length) {
-      callback(new Error("This report still has " + issues.length + " passage" + (issues.length === 1 ? "" : "s") +
-        " to write, so it cannot be issued as final. Export it as a draft or finish the writing first."));
-      return;
-    }
     window.docx.Packer.toBlob(doc).then(function (out) { callback(null, out); }).catch(function (e) { callback(e); });
   }
 

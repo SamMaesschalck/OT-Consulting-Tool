@@ -29,10 +29,10 @@ function docText(blob) {
 H.test(function (ok, done) {
   window.confirm = function () { return true; }; window.alert = function () {};
   var A = window.App, E = A.Engine, main;
-  function build() {
+  function build(status) {
     return new Promise(function (res) {
       A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
-        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId, issueStatus: status || "draft" }, function (err, blob) { res(err ? null : blob); });
     }).then(function (blob) { return blob ? docText(blob) : ""; });
   }
   // The ready-to-issue check, run over the documents an export would write.
@@ -94,6 +94,11 @@ H.test(function (ok, done) {
       A.UI.go("report");
       toggle("opt-print-impact"); toggle("opt-print-owner");
       ok(E.getReportNarrative().hideImpact !== true && E.getReportNarrative().hideOwner !== true, label + ": ticking again turns them back on");
+      return build("final");
+    }).then(function (txt) {
+      ok(!!txt && txt.indexOf("To be completed by the consultant") === -1, label + ": a Final leaves the red prompts out");
+      ok(count(txt, "Business impact: ") === 1 && count(txt, "Owner: ") === 1 && count(txt, "Recommended action: ") === 1,
+         label + ": with their labels, so only the plan that was written prints");
     });
   }
 
