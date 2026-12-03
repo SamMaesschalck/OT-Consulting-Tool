@@ -1092,7 +1092,10 @@ window.App.Report = (function () {
       var lead = declared ? [declared] : leadingProse(bodyEl);
       var paras = [];
       if (isNextSteps) {
-        paras = nextStepsLines(opts.engagement, opts);
+        // The consultant's own text goes back into the box exactly as typed,
+        // blank lines included, since those now start a new paragraph.
+        var ownSteps = ((opts.engagement || {}).reportNarrative || {}).nextSteps;
+        paras = ownSteps == null ? nextStepsLines(opts.engagement, opts) : [String(ownSteps).trim()];
       } else {
         lead.forEach(function (el) {
           // A wrapper div holds one paragraph per child; keep them separate, or
@@ -1940,22 +1943,51 @@ window.App.Report = (function () {
     return rn.nextSteps == null;
   }
 
+  // The next steps as the screen and the document lay them out: a list of
+  // { kind: "p" | "li", text }. A blank line in the consultant's text starts a
+  // new block. A block of one line is a paragraph (a list item if it starts
+  // with -, * or a bullet); every line of a longer block is a list item. With
+  // no blank lines this is the old rule: one line a paragraph, more a list.
+  function nextStepsBlocks(engagement, opts) {
+    var rn = (engagement && engagement.reportNarrative) || {};
+    var asItems = function (lines) {
+      if (lines.length === 1 && !nextStepsIsPrompt(lines[0])) return [{ kind: "p", text: lines[0] }];
+      return lines.map(function (l) { return { kind: "li", text: l }; });
+    };
+    if (rn.nextSteps == null) return asItems(defaultNextSteps(opts, engagement));
+    var out = [];
+    String(rn.nextSteps).replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n+/).forEach(function (block) {
+      var raw = block.split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l !== ""; });
+      if (!raw.length) return;
+      if (raw.length === 1 && /^[-*•]\s+/.test(raw[0])) { out.push({ kind: "li", text: raw[0].replace(/^[-*•]\s*/, "") }); return; }
+      out = out.concat(asItems(raw.map(function (l) { return l.replace(/^[-*•]\s*/, ""); })));
+    });
+    return out;
+  }
+
   function nextStepsCard(opts) {
-    var lines = nextStepsLines(opts.engagement, opts);
+    var blocks = nextStepsBlocks(opts.engagement, opts);
     var body;
-    if (!lines.length) {
+    if (!blocks.length) {
       // Shown rather than hidden: a blank section is a prompt to the consultant
       // that the report is not finished, and it matches the Word placeholder.
       body = h("p", { class: "muted placeholder-note", style: "margin:0;", text:
         "The next steps are not yet written. Add them before the report goes out." });
-    } else if (lines.length === 1 && !nextStepsIsPrompt(lines[0])) {
-      body = h("p", { style: "margin:0;", text: lines[0] });
     } else {
-      body = h("ul", { class: "tight" }, lines.map(function (l) {
-        return h("li", nextStepsIsPrompt(l) ? { class: "placeholder-note" } : null, [l]);
-      }));
+      // Consecutive list items share one list; a paragraph stands alone.
+      var kids = [], ul = null;
+      blocks.forEach(function (b) {
+        if (b.kind === "li") {
+          if (!ul) { ul = h("ul", { class: "tight" }); kids.push(ul); }
+          ul.appendChild(h("li", nextStepsIsPrompt(b.text) ? { class: "placeholder-note" } : null, [b.text]));
+        } else {
+          ul = null;
+          kids.push(h("p", { style: blocks.length === 1 ? "margin:0;" : "margin:0 0 8px;", text: b.text }));
+        }
+      });
+      body = kids.length === 1 ? kids[0] : h("div", null, kids);
     }
-    var scaffold = nextStepsIsScaffold(opts.engagement) && lines.length;
+    var scaffold = nextStepsIsScaffold(opts.engagement) && blocks.length;
     // data-next-steps marks this as the one section whose wording lives on
     // reportNarrative rather than on a section override, and data-prose-block
     // tells the editor which node to swap - the steps are a list, not the run
@@ -4763,6 +4795,7 @@ window.App.Report = (function () {
     slPriorityFRs: slPriorityFRs,
     dlPriorityDomains: dlPriorityDomains,
     nextStepsLines: nextStepsLines,
+    nextStepsBlocks: nextStepsBlocks,
     defaultNextSteps: defaultNextSteps,
     nextStepsIsPrompt: nextStepsIsPrompt,
     nextStepsIsScaffold: nextStepsIsScaffold

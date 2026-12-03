@@ -151,7 +151,7 @@ H.test(function (ok, done) {
     }
     // Edits above the table: more paragraphs in the summary, a basis register,
     // a section hidden. Every block id after them moves.
-    E.setReportNarrative({ regulatoryExposure: "First line of the exposure note.\nSecond line of it.\nThird line of it.", topPriorities: "Priority one for the client.\nPriority two.\nPriority three.\nPriority four." });
+    E.setReportNarrative({ regulatoryExposure: "First line of the exposure note.\nSecond line of it.\nThird line of it.", topPriorities: "Priority one for the client.\nPriority two.\nPriority three.\nPriority four.\n\nA closing paragraph after the list." });
     var bb = E.getBasisOfAssessment();
     bb.interviews.push({ name: "A. Person", role: "Engineer", date: "2026-10-01" }, { name: "C. Person", role: "Manager", date: "2026-10-02" });
     bb.documents.push({ title: "Network drawing", reference: "ND-1", date: "" }); E.touchBasisOfAssessment();
@@ -161,7 +161,9 @@ H.test(function (ok, done) {
     return docsNow();
   }).then(function (d) {
     var now = d[0].blocks.filter(function (b) { return b.id === mv.pick.b.id; })[0];
-    ok(!now || now.sectionKey !== mv.pick.b.sectionKey, "after edits above it, the comment's block id is another block (" + (now ? now.type + " in " + now.sectionKey : "gone") + ")");
+    // Another block: in another section, or another table in the same one.
+    var sameBlock = function (a, b) { return a.sectionKey === b.sectionKey && a.type === b.type && JSON.stringify(a.rows || a.text || "") === JSON.stringify(b.rows || b.text || ""); };
+    ok(!now || !sameBlock(now, mv.pick.b), "after edits above it, the comment's block id is another block (" + (now ? now.type + " in " + now.sectionKey : "gone") + ")");
     ok(RV.isStale(thread(mv.anchor)) === false, "the comment still matches the report");
     toasts = [];
     ok(RV.goTo(thread(mv.anchor)) === "item:" + mv.pick.item.id, "and Go to still reaches the row's item", toasts.join(" "));

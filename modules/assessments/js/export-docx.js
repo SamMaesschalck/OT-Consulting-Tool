@@ -235,7 +235,8 @@ window.App.ExportDOCX = (function () {
       italics: opts.italics || false,
       color: opts.color,
       size: opts.size,
-      font: opts.font
+      font: opts.font,
+      break: opts.brk ? 1 : undefined
     });
     r.__text = String(text == null ? "" : text);
     return r;
@@ -560,6 +561,35 @@ window.App.ExportDOCX = (function () {
       indent: { left: 360, hanging: 200 },
       children: [run("•  " + text)]
     });
+  }
+
+  // Text the consultant typed into a narrative box, laid out as they typed it.
+  // A blank line starts a new paragraph. Within a paragraph, a line that starts
+  // with -, * or a bullet is a list item; in a list field (top priorities,
+  // next steps) every line of a block with more than one line is. Any other
+  // single line break is kept as a line break.
+  function narrativeParas(text, asList) {
+    var out = [];
+    String(text == null ? "" : text).replace(/\r\n?/g, "\n").trim().split(/\n[ \t]*\n+/).forEach(function (block) {
+      var lines = block.split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l !== ""; });
+      if (!lines.length) return;
+      var listy = function (l) { return /^[-*•]\s+/.test(l); };
+      var allList = asList && lines.length > 1;
+      var plain = [];
+      function flushPlain() {
+        if (!plain.length) return;
+        var p = body(plain.map(function (l, i) { return run(l, i ? { brk: true } : {}); }));
+        p.__text = plain.join(" ");
+        out.push(p);
+        plain = [];
+      }
+      lines.forEach(function (l) {
+        if (allList || listy(l)) { flushPlain(); out.push(bullet(l.replace(/^[-*•]\s*/, ""))); }
+        else plain.push(l);
+      });
+      flushPlain();
+    });
+    return out;
   }
   function labelled(label, text) {
     return new window.docx.Paragraph({
@@ -1252,13 +1282,13 @@ window.App.ExportDOCX = (function () {
     slots.floorExposureClause = floorCount > 0 ? (CB.consultant_exposure_floor_clause || "") : "";
     if (CB.consultant_exposure_seed) children.push(body(nis2Fill(CB.consultant_exposure_seed, slots)));
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else if (CB.consultant_exposure) children.push(placeholderPara(CB.consultant_exposure, NARR_EXPOSURE));
 
     if (hasGaps) {
       var topPri = (rn.topPriorities || "").trim();
       children.push(body(nis2Fill(T.exec_path_forward, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     }
     children.push(body(nis2Fill(T.exec_confidence, slots)));
@@ -2049,15 +2079,19 @@ window.App.ExportDOCX = (function () {
   // document that went out unedited says so on its own face.
   function nextStepsSection(engagement, opts) {
     var R = window.App.Report;
-    var lines = (R && R.nextStepsLines) ? R.nextStepsLines(engagement, opts) : [];
+    // Same blocks as the screen: a blank line starts a paragraph, the lines of
+    // a longer block are a list.
+    var blocks = (R && R.nextStepsBlocks) ? R.nextStepsBlocks(engagement, opts) : [];
     var isPrompt = (R && R.nextStepsIsPrompt) || function () { return false; };
     var out = [ h1("Proposed next steps") ];
-    if (!lines.length) {
+    if (!blocks.length) {
       out.push(placeholderPara("[Consultant to set out the proposed next steps in order, with a date for each.]", { kind: "nextSteps" }));
       return out;
     }
-    if (lines.length === 1 && !isPrompt(lines[0])) { out.push(body(lines[0])); return out; }
-    lines.forEach(function (l) { out.push(isPrompt(l) ? placeholderPara(l, { kind: "nextSteps" }) : bullet(l)); });
+    blocks.forEach(function (b) {
+      if (isPrompt(b.text)) out.push(placeholderPara(b.text, { kind: "nextSteps" }));
+      else out.push(b.kind === "li" ? bullet(b.text) : body(b.text));
+    });
     return out;
   }
 
@@ -2224,7 +2258,7 @@ window.App.ExportDOCX = (function () {
     slots.lowCoverageClause = insufficient.length ? (CB.consultant_exposure_lowcov_clause || "") : "";
     var expo = (rn.regulatoryExposure || "").trim();
     if (expo) {
-      children.push(body(expo));
+      children.push.apply(children, narrativeParas(expo));
     } else {
       // Just the placeholder. The seed line restated the weakest domain - which
       // the verdict and the gap list have already given - directly above a
@@ -2236,7 +2270,7 @@ window.App.ExportDOCX = (function () {
     if (hasGaps) {
       var topPri = (rn.topPriorities || "").trim();
       children.push(body(nis2Fill(T.exec_path_forward, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     }
     children.push(body(nis2Fill(T.exec_confidence, slots)));
@@ -3403,13 +3437,13 @@ window.App.ExportDOCX = (function () {
     // Consultant exposure / top priorities use the in-tool input when supplied,
     // else fall back to the bracketed placeholder for completion in Word.
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else if (CB.consultant_exposure) children.push(placeholderPara(CB.consultant_exposure, NARR_EXPOSURE));
     var topPri = (rn.topPriorities || "").trim();
     // With nothing below expected there is no roadmap to describe.
     var pathFwd = (hasGaps ? nis2Fill(T.exec_path_forward, slots) : "") + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots));
     if (pathFwd.trim()) children.push(body(pathFwd.trim()));
-    if (topPri) children.push(body(topPri));
+    if (topPri) children.push.apply(children, narrativeParas(topPri, true));
     else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     children.push(body(nis2Fill(T.exec_confidence, slots)));
     var ndText = withoutCaveatRepeats(B.not_determination, typeof narrative !== "undefined" ? narrative : null); if (ndText) children.push(body(ndText));
@@ -4152,7 +4186,7 @@ window.App.ExportDOCX = (function () {
     var mlSeed = CB.consultant_exposure_seed ? nis2Fill(CB.consultant_exposure_seed, slots).trim() : "";
     if (mlSeed) children.push(body(mlSeed));
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else if (CB.consultant_exposure) children.push(placeholderPara(CB.consultant_exposure, NARR_EXPOSURE));
 
     if (hasGaps) {
@@ -4163,7 +4197,7 @@ window.App.ExportDOCX = (function () {
         ? (T.exec_path_forward_ranked || "The roadmap in this report follows the consultant's priority order.")
         : T.exec_path_forward;
       children.push(body(nis2Fill(pathFwdT, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     }
     children.push(body(nis2Fill(T.exec_confidence, slots)));
@@ -5382,7 +5416,7 @@ window.App.ExportDOCX = (function () {
       if (cls === "essential" || cls === "important") sent.push(nis2Fill(T.exec_exposure_classification, { clientName: clientName, entityClassificationLabel: cls }));
       if (auth) sent.push(nis2Fill(T.exec_exposure_authority, { competentAuthority: auth }));
       if (sent.length) children.push(body(sent.join(" ")));
-      if (expo) children.push(body(expo));
+      if (expo) children.push.apply(children, narrativeParas(expo));
     } else if (CB.consultant_exposure) {
       children.push(placeholderPara(CB.consultant_exposure, NARR_EXPOSURE));
     }
@@ -5390,7 +5424,7 @@ window.App.ExportDOCX = (function () {
     // 5. Path forward (+ tool priorities or seeded suggestion), confidence, caveat.
     var topPri = (rn.topPriorities || "").trim();
     children.push(body(nis2Fill(T.exec_path_forward, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
-    if (topPri) children.push(body(topPri));
+    if (topPri) children.push.apply(children, narrativeParas(topPri, true));
     else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     children.push(body(nis2Fill(T.exec_confidence, slots)));
     var ndText = withoutCaveatRepeats(B.not_determination, typeof narrative !== "undefined" ? narrative : null); if (ndText) children.push(body(ndText));
@@ -5838,13 +5872,13 @@ window.App.ExportDOCX = (function () {
     }
 
     var context = String(rn.regulatoryExposure || "").trim();
-    if (context) out.push(body(context));
+    if (context) out.push.apply(out, narrativeParas(context));
     else if (CB.consultant_context_placeholder) out.push(placeholderPara(CB.consultant_context_placeholder, NARR_EXPOSURE));
 
     var lead = CB["consultant_decision_lead_" + key];
     if (lead) out.push(body(lead));
     var decision = String(rn.topPriorities || "").trim();
-    if (decision) out.push(body(decision));
+    if (decision) out.push.apply(out, narrativeParas(decision, true));
     else if (CB.consultant_decision_placeholder) out.push(placeholderPara(CB.consultant_decision_placeholder, NARR_PRIORITIES));
 
     if (T.exec_coverage) {
@@ -6224,12 +6258,12 @@ window.App.ExportDOCX = (function () {
     slots.floorExposureClause = c.notInPlace > 0 ? (CB.consultant_exposure_floor_clause || "") : "";
     if (CB.consultant_exposure_seed) children.push(body(nis2Fill(CB.consultant_exposure_seed, slots)));
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else if (CB.consultant_exposure) children.push(placeholderPara(CB.consultant_exposure, NARR_EXPOSURE));
     if (hasGaps) {
       var topPri = (rn.topPriorities || "").trim();
       children.push(body(nis2Fill(T.exec_path_forward, slots) + (topPri ? "" : " " + nis2Fill(CB.consultant_top_priorities_seed, slots))));
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else if (CB.consultant_top_priorities_placeholder) children.push(placeholderPara(CB.consultant_top_priorities_placeholder, NARR_PRIORITIES));
     }
     children.push(body(nis2Fill(T.exec_confidence, slots)));
@@ -6544,14 +6578,14 @@ window.App.ExportDOCX = (function () {
       var top = gaps.slice(0, 3).map(function (g) { return g.code + " " + g.title; });
       children.push(body("Across the layers in scope there " + (gaps.length === 1 ? "is 1 open gap" : "are " + gaps.length + " open gaps") + ". The immediate priorities are " + nis2ListJoin(top) + ". The full prioritised roadmap, with recommended actions and owners, is in the Recommendations section."));
       var topPri = (rn.topPriorities || "").trim();
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else children.push(placeholderPara(pk.seqPlaceholder, NARR_PRIORITIES));
     } else {
       children.push(body("No applicable requirement is Not in place or Partially in place across the layers in scope."));
     }
 
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else children.push(placeholderPara(pk.exposurePlaceholder, NARR_EXPOSURE));
 
     // Said once: the critical caveats box under the summary carries it where the instrument lists it.
@@ -6874,14 +6908,14 @@ window.App.ExportDOCX = (function () {
       var top = combined.slice(0, 3).map(function (g) { return g.code + " " + g.title + " (" + g.appliesTo + ")"; });
       children.push(body("Across the " + pk.noun + "s and layers in scope there " + (combined.length === 1 ? "is 1 open gap" : "are " + combined.length + " open gaps") + " (organisation-wide gaps counted once). The immediate priorities are " + nis2ListJoin(top) + ". The full prioritised roadmap, with recommended actions and owners, is in the Recommendations section."));
       var topPri = (rn.topPriorities || "").trim();
-      if (topPri) children.push(body(topPri));
+      if (topPri) children.push.apply(children, narrativeParas(topPri, true));
       else children.push(placeholderPara(pk.seqPlaceholderMulti, NARR_PRIORITIES));
     } else {
       children.push(body("No applicable requirement is Not in place or Partially in place across the " + pk.noun + "s and layers in scope."));
     }
 
     var expo = (rn.regulatoryExposure || "").trim();
-    if (expo) children.push(body(expo));
+    if (expo) children.push.apply(children, narrativeParas(expo));
     else children.push(placeholderPara(pk.exposurePlaceholder, NARR_EXPOSURE));
 
     // Said once: the critical caveats box under the summary carries it where the instrument lists it.

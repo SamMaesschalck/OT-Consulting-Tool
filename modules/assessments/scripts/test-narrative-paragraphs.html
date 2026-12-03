@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- Copyright (c) 2026 SolutionsPT. All rights reserved. Proprietary and confidential; licensed use only, see LICENCE.txt. -->
+<html lang="en"><head><meta charset="utf-8"/><title>Line breaks in the consultant's narrative</title></head>
+<body>
+<!--
+  What the consultant types into the narrative boxes is laid out as typed. A
+  blank line starts a new paragraph. In the top priorities and the next steps,
+  every line of a block with more than one line is a list item. In the other
+  boxes a single line break stays a line break, and a line that starts with a
+  dash is a list item anywhere.
+
+  Built for 62443-2-4 and the NCSC CAF, which have their own executive summary
+  code, and checked on the screen for the next steps.
+-->
+<script src="harness.js"></script>
+<script>H.app({ docx: true }); H.dom();</script>
+<script>
+var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+function docParas(blob) {
+  return H.unzipText(blob).then(function (parts) {
+    var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    return Array.prototype.map.call(doc.getElementsByTagNameNS(W, "p"), function (p) {
+      // A line break inside a paragraph reads as "|".
+      var s = "";
+      Array.prototype.forEach.call(p.getElementsByTagNameNS(W, "r"), function (r) {
+        Array.prototype.forEach.call(r.childNodes, function (n) {
+          if (n.localName === "br") s += "|";
+          if (n.localName === "t") s += n.textContent;
+        });
+      });
+      return s;
+    });
+  });
+}
+
+H.test(function (ok, done) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  function build() {
+    return new Promise(function (res) {
+      A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+    }).then(function (blob) { return blob ? docParas(blob) : []; });
+  }
+  function has(paras, s) { return paras.indexOf(s) !== -1; }
+  function idx(paras, s) { return paras.indexOf(s); }
+
+  var NARR = {
+    topPriorities: "Two things come first.\n\nClose remote access for vendors\nTest the backups",
+    regulatoryExposure: "The contract renews in March.\n\nThe insurer has asked for a plan.\nIt wants it by June.",
+    nextSteps: "We suggest three steps.\n\nAgree the owners\nSchedule the workshops\n\nWe will review progress in six months."
+  };
+
+  function checkDoc(label, paras) {
+    ok(has(paras, "Two things come first.") && has(paras, "•  Close remote access for vendors") && has(paras, "•  Test the backups"),
+       label + ": top priorities split into a paragraph and a list");
+    ok(has(paras, "The contract renews in March.") && has(paras, "The insurer has asked for a plan.|It wants it by June."),
+       label + ": the exposure note keeps its paragraphs, and a single line break stays a line break");
+    var a = idx(paras, "We suggest three steps."), b = idx(paras, "•  Agree the owners"), c = idx(paras, "•  Schedule the workshops"), d = idx(paras, "We will review progress in six months.");
+    ok(a !== -1 && a < b && b < c && c < d, label + ": next steps print a paragraph, a list, then a paragraph, in that order", [a, b, c, d].join(","));
+  }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    E.newProject(); E.activateInstrument("iec-62443-2-4");
+    var tid = E.state.activeTargetId;
+    E.setResponse(tid, E.state.instrument.requirements[0].id, { applicable: true, ml: "not-met" });
+    E.setReportNarrative(NARR);
+
+    // Screen: the next steps card.
+    A.UI.go("report");
+    var card = main.querySelector('[data-next-steps]');
+    var blocks = card ? card.querySelectorAll("[data-prose-block] p, [data-prose-block] li") : [];
+    var shape = Array.prototype.map.call(blocks, function (n) { return n.tagName; }).join(",");
+    ok(shape === "P,LI,LI,P", "screen: the next steps are a paragraph, a two-item list and a paragraph", shape);
+
+    // Old text with no blank lines keeps the old rule.
+    E.setReportNarrative({ nextSteps: "Only one step" });
+    A.UI.go("report");
+    card = main.querySelector('[data-next-steps]');
+    ok(card.querySelectorAll("[data-prose-block] p").length === 1 && !card.querySelector("[data-prose-block] li"), "screen: one line is still a paragraph");
+    E.setReportNarrative({ nextSteps: "Step one\nStep two" });
+    A.UI.go("report");
+    card = main.querySelector('[data-next-steps]');
+    ok(card.querySelectorAll("[data-prose-block] li").length === 2, "screen: several lines are still a list");
+    E.setReportNarrative({ nextSteps: NARR.nextSteps });
+
+    build().then(function (paras) {
+      checkDoc("62443-2-4", paras);
+      E.newProject(); E.activateInstrument("ncsc-caf");
+      var t2 = E.state.activeTargetId, o = (E.state.instrument.outcomes || E.state.instrument.requirements || [])[0];
+      if (o) E.setResponse(t2, o.id, { applicable: true, state: "not" });
+      E.setReportNarrative(NARR);
+      return build();
+    }).then(function (paras) {
+      checkDoc("NCSC CAF", paras);
+      done();
+    }).catch(function (e) { ok(false, "threw: " + e.message); done(); });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+    done();
+  }
+});
+</script>
+</body></html>
