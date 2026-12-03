@@ -3542,7 +3542,7 @@ window.App.Report = (function () {
   function mlRoadmapEmptyText(scored) {
     var mode = scored.targetsMode || (scored.anyTargets ? "all" : "none");
     return mode === "all" ? "Every requirement meets its target maturity."
-      : mode === "some" ? "Every requirement with a target meets it, and none without one is not met or at ML1."
+      : mode === "some" ? "Every requirement with a target meets it, and every rated requirement without one is at ML2 or above."
       : "No requirement was recorded as not met or at ML1.";
   }
   function mlTargetText(it) {
