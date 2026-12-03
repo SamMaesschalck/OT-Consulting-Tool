@@ -4301,29 +4301,37 @@ window.App.ExportDOCX = (function () {
   }
 
   function mlFindingsSection(scored, instrument) {
-    var children = [ h1n("4", "Findings by " + window.App.Report.mlNoun(instrument, "elementNoun")) ];
-    var any = false;
+    var R = window.App.Report;
+    var children = [ h1n("4", "Findings by " + R.mlNoun(instrument, "elementNoun")) ];
+    // A table per grouping with every requirement in it, so a reader can find
+    // any one by its code. The finding is the first sentence of the evidence;
+    // the roadmap carries the full text for the requirements on it.
+    var TableRow = window.docx.TableRow;
+    var withTarget = !!scored.anyTargets;
+    var W = CAF_PORTRAIT_W;
+    var widths = withTarget
+      ? [Math.round(W * 0.17), Math.round(W * 0.29), Math.round(W * 0.11), Math.round(W * 0.10)]
+      : [Math.round(W * 0.17), Math.round(W * 0.32), Math.round(W * 0.12)];
+    widths.push(W - widths.reduce(function (a, b) { return a + b; }, 0));
+    var headers = ["ID", "Requirement", "Rating"].concat(withTarget ? ["Target"] : []).concat(["Finding"]);
     scored.byElement.forEach(function (el) {
-      var notMet = el.requirements.filter(function (r) { return r.isNotMet; });
-      var ml1 = el.requirements.filter(function (r) { return r.ml === "ML1"; });
-      var below = scored.anyTargets ? el.requirements.filter(function (r) { return r.belowTarget && !r.isNotMet; }) : [];
-      if (notMet.length === 0 && ml1.length === 0 && below.length === 0) return;
-      any = true;
       children.push(h2(el.elementId + " " + el.name));
-      children.push(body("Profile: " + el.counts.ML1 + " ML1, " + el.counts.ML2 + " ML2, " + el.counts.ML3 + " ML3, " + el.counts.ML4 + " ML4, " + el.counts.notMet + " not met. Mean ML " + window.App.ScoringProgramML.formatMean(el.meanMl) + " (context only)."));
-      function lst(label, arr) {
-        if (arr.length === 0) return;
-        children.push(body(label, { bold: true }));
-        arr.forEach(function (r) {
-          children.push(bullet(r.code + " " + r.title + ": " + r.mlLabel + (r.hasTarget ? (", target " + r.targetMl) : "")));
-          if (r.evidence) children.push(labelled("Evidence", r.evidence));
-        });
-      }
-      lst("Not met:", notMet);
-      lst("Below target:", below);
-      lst("Lowest maturity (ML1):", ml1);
+      children.push(body("Profile: " + R.mlProfileLine(el) + " Mean ML " + window.App.ScoringProgramML.formatMean(el.meanMl) + " (context only)."));
+      var rows = [ buildHeaderRow(headers, widths) ];
+      R.mlFindingRows(el, scored).forEach(function (r) {
+        var band = mlBandColour(r.ml);
+        var cells = [
+          cellDxa(body(r.code, { bold: true }), widths[0]),
+          cellDxa(body(r.title), widths[1]),
+          cellDxa(body(r.rating, { bold: true, color: band.text }), widths[2], { fill: band.fill })
+        ];
+        if (withTarget) cells.push(cellDxa(body(r.target), widths[3]));
+        cells.push(cellDxa(body(r.finding || "-"), widths[widths.length - 1]));
+        rows.push(new TableRow({ cantSplit: true, children: cells }));
+      });
+      children.push(fixedTable(rows, widths));
     });
-    if (!any) children.push(body("No requirement was recorded as not met, below target or at ML1."));
+    if (!scored.byElement.length) children.push(body("No requirement is in scope."));
     return children;
   }
 

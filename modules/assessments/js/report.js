@@ -3456,51 +3456,73 @@ window.App.Report = (function () {
     ]);
   }
 
+  // One row per requirement in a grouping, for the findings tables on screen
+  // and in Word: the requirement's code and short title, its rating, its
+  // target where targets are in use, and a one-line finding (the first
+  // sentence of the captured evidence; the full text is in the roadmap).
+  function mlRatingText(it) {
+    if (it.ml === "not-met") return "Not met";
+    if (it.isLevel) return it.ml;
+    if (it.ml === "unknown") return "Unknown";
+    if (it.ml === "na") return "N/A";
+    return "Not rated";
+  }
+  function firstSentence(text) {
+    var line = String(text || "").replace(/\r\n?/g, "\n").split("\n").map(function (l) { return l.trim(); }).filter(Boolean)[0] || "";
+    var m = /^(.+?[.!?])(\s|$)/.exec(line);
+    return m ? m[1] : line;
+  }
+  function mlFindingRows(el, scored) {
+    return el.requirements.map(function (it) {
+      return {
+        id: it.requirementId, code: it.code || it.requirementId, title: it.title || "",
+        ml: it.ml, rating: mlRatingText(it),
+        target: scored.anyTargets ? mlTargetText(it) : null,
+        finding: firstSentence(it.evidence)
+      };
+    });
+  }
+  function mlProfileLine(el) {
+    return el.counts.ML1 + " ML1, " + el.counts.ML2 + " ML2, " + el.counts.ML3 + " ML3, " + el.counts.ML4 + " ML4, " + el.counts.notMet + " not met.";
+  }
+
   function mlFindingsCard(scored, instrument) {
     var ML = window.App.ScoringProgramML;
-    var cards = [];
-    scored.byElement.forEach(function (el) {
-      // Name the not-met and lowest-ML requirements with captured evidence.
-      var notMet = el.requirements.filter(function (r) { return r.isNotMet; });
-      var ml1 = el.requirements.filter(function (r) { return r.ml === "ML1"; });
-      var below = scored.anyTargets ? el.requirements.filter(function (r) { return r.belowTarget && !r.isNotMet; }) : [];
-      if (notMet.length === 0 && ml1.length === 0 && below.length === 0) return;
-
-      var kids = [
-        h("p", null, [
-          h("strong", { text: "Profile: " }),
-          el.counts.ML1 + " ML1, " + el.counts.ML2 + " ML2, " + el.counts.ML3 + " ML3, " + el.counts.ML4 + " ML4, " + el.counts.notMet + " not met. ",
-          h("strong", { text: "Mean ML: " }), ML.formatMean(el.meanMl) + " (context only). ",
-          h("strong", { text: "Coverage: " }), ML.formatPct(el.coverage) + "."
-        ])
-      ];
-      function reqList(label, arr, band) {
-        if (arr.length === 0) return;
-        kids.push(h("p", { class: "muted", style: "margin:8px 0 2px;", text: label }));
-        arr.forEach(function (r) {
-          kids.push(h("div", { style: "padding:3px 0 3px 12px;" }, [
-            h("span", { class: "pill " + band, style: "margin-right:6px;", text: r.mlLabel }),
-            h("strong", { text: r.code + "  " }), r.title,
-            r.evidence ? h("div", { class: "muted", style: "padding-left:8px;", text: r.evidence }) : null
-          ]));
-        });
-      }
-      reqList("Not met:", notMet, "gap");
-      reqList("Below target:", below, "near");
-      reqList("Lowest maturity (ML1):", ml1, "neutral");
-
-      cards.push(h("div", { class: "card" }, [
+    // Every grouping in scope, every requirement in it, so a reader can find
+    // any one by its code.
+    return scored.byElement.map(function (el) {
+      var rows = mlFindingRows(el, scored);
+      var withTarget = !!scored.anyTargets;
+      var table = h("table", { class: "tbl ml-findings-table" }, [
+        h("thead", null, [h("tr", null, [
+          h("th", { style: "width:120px;" }, ["ID"]),
+          h("th", null, ["Requirement"]),
+          h("th", { style: "width:90px;" }, ["Rating"]),
+          withTarget ? h("th", { style: "width:80px;" }, ["Target"]) : null,
+          h("th", null, ["Finding"])
+        ])]),
+        h("tbody", null, rows.map(function (r) {
+          return h("tr", { "data-req-id": r.id }, [
+            h("td", null, [h("strong", { text: r.code })]),
+            h("td", { text: r.title }),
+            h("td", null, [h("span", { class: "pill " + mlBandForLevel(r.ml), text: r.rating })]),
+            withTarget ? h("td", { text: r.target }) : null,
+            h("td", { class: "small", text: r.finding || "-" })
+          ]);
+        }))
+      ]);
+      return h("div", { class: "card" }, [
         h("div", { class: "card-h" }, [h("h2", { text: el.elementId + " - " + el.name })]),
-        h("div", { class: "card-b" }, kids)
-      ]));
+        h("div", { class: "card-b" }, [
+          h("p", null, [
+            h("strong", { text: "Profile: " }), mlProfileLine(el) + " ",
+            h("strong", { text: "Mean ML: " }), ML.formatMean(el.meanMl) + " (context only). ",
+            h("strong", { text: "Coverage: " }), ML.formatPct(el.coverage) + "."
+          ]),
+          table
+        ])
+      ]);
     });
-    if (cards.length === 0) {
-      cards.push(h("div", { class: "card" }, [
-        h("div", { class: "card-h" }, [h("h2", { text: "Findings by " + mlNoun(instrument, "elementNoun") })]),
-        h("div", { class: "card-b" }, [h("p", { class: "muted", text: "No not-met, below-target, or ML1 requirements were recorded." })])
-      ]));
-    }
-    return cards;
   }
 
   // What the ML roadmap covers and in what order, in one place so the screen
@@ -4781,6 +4803,8 @@ window.App.Report = (function () {
     furtherRecommendations: furtherRecommendations,
     furtherRecommendationsLead: furtherRecommendationsLead,
     mlRoadmapLead: mlRoadmapLead,
+    mlFindingRows: mlFindingRows,
+    mlProfileLine: mlProfileLine,
     mlRoadmapEmptyText: mlRoadmapEmptyText,
     // Shared so the screen and the document split the consultant's next-steps
     // text into the same lines, scaffold the same first draft, and mark the

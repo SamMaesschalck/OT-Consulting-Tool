@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- Copyright (c) 2026 SolutionsPT. All rights reserved. Proprietary and confidential; licensed use only, see LICENCE.txt. -->
+<html lang="en"><head><meta charset="utf-8"/><title>Maturity findings: a table per area</title></head>
+<body>
+<!--
+  Findings by functional area (62443-2-4; the same code serves 2-1:2024 and
+  4-1) list every requirement in each area in scope: its code, short title,
+  rating, target when targets are in use, and a one-line finding taken from
+  the first sentence of the evidence. A reader can find any requirement by
+  its code. Checked on screen and in Word.
+-->
+<script src="harness.js"></script>
+<script>H.app({ docx: true }); H.dom();</script>
+<script>
+var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+function docTables(blob) {
+  return H.unzipText(blob).then(function (parts) {
+    var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    function txt(n) { return Array.prototype.map.call(n.getElementsByTagNameNS(W, "t"), function (t) { return t.textContent; }).join(""); }
+    return Array.prototype.map.call(doc.getElementsByTagNameNS(W, "tbl"), function (tb) {
+      return Array.prototype.map.call(tb.getElementsByTagNameNS(W, "tr"), function (tr) {
+        return Array.prototype.map.call(tr.getElementsByTagNameNS(W, "tc"), txt);
+      });
+    });
+  });
+}
+
+H.test(function (ok, done) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  function build() {
+    return new Promise(function (res) {
+      A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+    }).then(function (blob) { return blob ? docTables(blob) : []; });
+  }
+  function findingsTables(tables) { return tables.filter(function (t) { return t[0] && t[0][0] === "ID" && t[0][1] === "Requirement"; }); }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+    E.newProject(); E.activateInstrument("iec-62443-2-4");
+    var tid = E.state.activeTargetId, inst = E.state.instrument;
+    var re = inst.requirements.filter(function (r) { return r.parentId; })[0];
+    var other = inst.requirements.filter(function (r) { return r.elementId === re.elementId && r.id !== re.id; })[0];
+    E.setResponse(tid, re.id, { applicable: true, ml: "ML2", evidence: "Remote sessions go through the jump host. The vendor account is shared, though." });
+    E.setResponse(tid, other.id, { applicable: true, ml: "not-met" });
+    var inScope = E.scoreActiveTarget().byElement;
+
+    A.UI.go("report");
+    var screenTables = main.querySelectorAll("table.ml-findings-table");
+    ok(screenTables.length === inScope.length, "screen: a findings table for every area in scope", screenTables.length + " / " + inScope.length);
+    var row = main.querySelector('table.ml-findings-table tr[data-req-id="' + re.id + '"]');
+    ok(!!row, "screen: the requirement has a row of its own");
+    var cells = row ? Array.prototype.map.call(row.children, function (c) { return c.textContent.trim(); }) : [];
+    ok(cells[0] === re.code && cells[1] === re.title && cells[2] === "ML2", "screen: with its code, short title and rating", cells.join(" | "));
+    ok(cells[3] === "Remote sessions go through the jump host.", "screen: and a one-line finding from the first sentence of the evidence", cells[3]);
+    var areaRows = main.querySelectorAll('table.ml-findings-table tr[data-req-id]').length;
+    var total = inScope.reduce(function (n, el) { return n + el.requirements.length; }, 0);
+    ok(areaRows === total, "screen: every requirement in scope is listed once", areaRows + " / " + total);
+    ok(!/<th[^>]*>Target</.test(screenTables[0].outerHTML), "screen: no Target column while no target is set");
+
+    build().then(function (tables) {
+      var ft = findingsTables(tables);
+      ok(ft.length === inScope.length, "Word: a findings table for every area in scope", ft.length + " / " + inScope.length);
+      var wrow = [].concat.apply([], ft).filter(function (r) { return r[0] === re.code; })[0] || [];
+      ok(wrow[1] === re.title && wrow[2] === "ML2" && wrow[3] === "Remote sessions go through the jump host.", "Word: the same row", wrow.join(" | "));
+      var nrow = [].concat.apply([], ft).filter(function (r) { return r[0] === other.code; })[0] || [];
+      ok(nrow[2] === "Not met" && nrow[3] === "-", "Word: a requirement with no evidence shows a dash", nrow.join(" | "));
+      E.setDefaultTargetMl(tid, "ML3");
+      return build();
+    }).then(function (tables) {
+      var ft = findingsTables(tables);
+      ok(ft.length && ft[0][0].join("|") === "ID|Requirement|Rating|Target|Finding", "Word: with a target in use, a Target column", ft.length && ft[0][0].join("|"));
+      var wrow = [].concat.apply([], ft).filter(function (r) { return r[0] === re.code; })[0] || [];
+      ok(wrow[3] === "ML3", "Word: carrying the target", wrow.join(" | "));
+      A.UI.go("report");
+      ok(/>Target</.test(main.querySelector("table.ml-findings-table").outerHTML), "screen: and on screen");
+      done();
+    }).catch(function (e) { ok(false, "threw: " + e.message); done(); });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+    done();
+  }
+});
+</script>
+</body></html>
