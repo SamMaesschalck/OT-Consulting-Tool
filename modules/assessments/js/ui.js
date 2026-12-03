@@ -9567,6 +9567,11 @@ window.App.UI = (function () {
       option("opt-print-owner", rn.hideOwner !== true, "Print owner", "",
         function (on) { E.setReportNarrative({ hideOwner: on ? null : true }); })
     ];
+    if (window.App.Report.offersOwnerOperator(E.getActiveNarrative())) {
+      rows.push(option("opt-owner-operator", rn.ownerOperator === true, "Owner-operator",
+        "The asset owner's own team is the service provider. The report is worded for one organisation.",
+        function (on) { E.setReportNarrative({ ownerOperator: on ? true : null }); }));
+    }
     if (E.state.scoringFamily === "domain-letter") {
       rows.push(option("opt-good-practice", rn.includeGoodPractice !== false, "Show what good looks like for each roadmap item",
         "The description prints under each improvement in the Word roadmap and makes the report longer.",

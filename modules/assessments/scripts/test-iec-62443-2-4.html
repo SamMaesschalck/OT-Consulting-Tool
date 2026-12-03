@@ -127,7 +127,7 @@ H.test(function (ok, done) {
   var all = strings(inst).concat(strings(narr));
   var dashes = all.filter(function (s) { return /[–—]/.test(s); });
   ok(dashes.length === 0, "no em or en dashes in the instrument or the narrative", dashes.slice(0, 2).join(" | "));
-  var SECTOR = /\b(ships?|shipping|shipowners?|vessels?|maritime|marine|plants?|refiner(y|ies)|oil|offshore|factor(y|ies)|nuclear|pharma\w*|pipelines?|crew)\b/i;
+  var SECTOR = /\b(ships?|shipping|shipowners?|vessels?|maritime|marine|plants?|refiner(y|ies)|oil|offshore|factor(y|ies)|nuclear|pharma\w*|pipelines?|crew|recipes?)\b/i;
   var guide = A.Data && A.Data.shared && A.Data.shared.engagementGuidance;
   var g24 = guide ? (guide.instruments || guide)[ID] : null;
   var sect = all.concat(strings(g24 || {})).filter(function (s) { return SECTOR.test(s); });

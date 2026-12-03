@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Copyright (c) 2026 SolutionsPT. All rights reserved. Proprietary and confidential; licensed use only, see LICENCE.txt. -->
+<html lang="en"><head><meta charset="utf-8"/><title>62443-2-4 owner-operator wording</title></head>
+<body>
+<!--
+  When the asset owner's own team is the service provider, the 62443-2-4
+  report must not talk about two organisations. The narrative pack carries an
+  ownerOperator block (dotted paths into the pack with replacement wording)
+  and requirements carry rationaleOwnerOperator. The consultant switches the
+  mode on per assessment from the Word report options; it is stored on
+  reportNarrative.ownerOperator. Instruments without the block do not offer it.
+-->
+<script src="harness.js"></script>
+<script>H.app({ docx: true }); H.dom();</script>
+<script>
+var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+function docText(blob) {
+  return H.unzipText(blob).then(function (parts) {
+    var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    return Array.prototype.map.call(doc.getElementsByTagNameNS(W, "p"), function (p) {
+      return Array.prototype.map.call(p.getElementsByTagNameNS(W, "t"), function (t) { return t.textContent; }).join("");
+    }).join("\n");
+  });
+}
+
+H.test(function (ok, done) {
+  window.confirm = function () { return true; }; window.alert = function () {};
+  var A = window.App, E = A.Engine, main;
+  function build() {
+    return new Promise(function (res) {
+      A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+        E.getActiveNarrative(), { targetId: E.state.activeTargetId }, function (err, blob) { res(err ? null : blob); });
+    }).then(function (blob) { return blob ? docText(blob) : ""; });
+  }
+  function box() { return main.querySelector("input.opt-owner-operator"); }
+
+  try {
+    E.loadCatalog(); A.UI.init({ autosave: false });
+    main = document.getElementById("main");
+
+    E.newProject(); E.activateInstrument("iec-62443-2-1-2024");
+    A.UI.go("report");
+    ok(!box(), "an instrument without owner-operator wording does not offer the switch");
+
+    E.newProject(); E.activateInstrument("iec-62443-2-4");
+    var tid = E.state.activeTargetId, inst = E.state.instrument, pack = E.getActiveNarrative();
+    var ov = pack.ownerOperator.overrides;
+    var withAlt = inst.requirements.filter(function (r) { return r.rationaleOwnerOperator; })[0];
+    E.setResponse(tid, withAlt.id, { applicable: true, ml: "not-met" });
+    var STAKES = pack.executiveSummary.boilerplate.stakes, STAKES_OO = ov["executiveSummary.boilerplate.stakes"];
+
+    A.UI.go("report");
+    ok(!!box() && !box().checked, "62443-2-4 offers the switch, off by default");
+
+    build().then(function (txt) {
+      ok(txt.indexOf(STAKES) !== -1 && txt.indexOf(STAKES_OO) === -1, "off: the stakes paragraph is the provider and asset owner wording");
+      ok(txt.indexOf("Why this matters: " + withAlt.rationale) !== -1, "off: the roadmap entry's why-this-matters is the normal wording");
+
+      A.UI.go("report");
+      box().checked = true; box().dispatchEvent(new Event("change"));
+      ok(E.getReportNarrative().ownerOperator === true, "ticking it stores the mode on the assessment");
+      return build();
+    }).then(function (txt) {
+      ok(txt.indexOf(STAKES_OO) !== -1 && txt.indexOf(STAKES) === -1, "on: the stakes paragraph is the owner-operator wording");
+      var verdictStart = ov["executiveSummary.templates.exec_verdict"].split("{")[0];
+      ok(txt.indexOf(verdictStart) !== -1, "on: so is the verdict sentence");
+      ok(txt.indexOf("Why this matters: " + withAlt.rationaleOwnerOperator) !== -1 && txt.indexOf("Why this matters: " + withAlt.rationale) === -1,
+         "on: the roadmap entry's why-this-matters is the owner-operator wording");
+      var caveat = ov["boilerplate.not_certification_caveat"];
+      ok(txt.indexOf(caveat) !== -1, "on: the caveat box too");
+      ok(E.getActiveNarrative().executiveSummary.boilerplate.stakes === STAKES && inst.requirements.filter(function (r) { return r.id === withAlt.id; })[0].rationale === withAlt.rationale,
+         "the loaded pack and instrument are left untouched");
+
+      A.UI.go("report");
+      box().checked = false; box().dispatchEvent(new Event("change"));
+      ok(E.getReportNarrative().ownerOperator !== true, "unticking turns it off again");
+      return build();
+    }).then(function (txt) {
+      ok(txt.indexOf(STAKES) !== -1, "off again: the normal wording is back");
+      done();
+    }).catch(function (e) { ok(false, "threw: " + e.message); done(); });
+  } catch (e) {
+    ok(false, "threw: " + e.message + "\n" + (e.stack || ""));
+    done();
+  }
+});
+</script>
+</body></html>

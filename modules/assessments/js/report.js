@@ -3965,7 +3965,7 @@ window.App.Report = (function () {
   function personaliseNarrative(narrative, engagement, instrument, target) {
     if (!narrative || typeof narrative !== "object") return narrative;
     var slots = identitySlots(engagement, instrument, target);
-    return (function copy(v) {
+    var out = (function copy(v) {
       if (typeof v === "string") return raFill(v, slots);
       if (Array.isArray(v)) return v.map(copy);
       if (v && typeof v === "object") {
@@ -3975,6 +3975,41 @@ window.App.Report = (function () {
       }
       return v;
     })(narrative);
+    // Owner-operator: the pack's own wording for when the asset owner's team
+    // is the service provider, laid over the normal wording path by path.
+    if (isOwnerOperator(engagement, out)) {
+      var ov = out.ownerOperator.overrides || {};
+      Object.keys(ov).forEach(function (path) {
+        var parts = path.split("."), node = out;
+        for (var i = 0; i < parts.length - 1; i++) {
+          if (!node[parts[i]] || typeof node[parts[i]] !== "object") return;
+          node = node[parts[i]];
+        }
+        node[parts[parts.length - 1]] = ov[path];
+      });
+    }
+    return out;
+  }
+
+  // Owner-operator mode is offered by instruments whose pack carries an
+  // ownerOperator block (62443-2-4) and set per assessment on reportNarrative.
+  function offersOwnerOperator(narrative) {
+    return !!(narrative && narrative.ownerOperator && narrative.ownerOperator.overrides);
+  }
+  function isOwnerOperator(engagement, narrative) {
+    var rn = (engagement && engagement.reportNarrative) || {};
+    return rn.ownerOperator === true && offersOwnerOperator(narrative);
+  }
+  // The instrument as the report should word it: in owner-operator mode each
+  // requirement's "why this matters" uses its owner-operator wording, where
+  // it has one. A copy; the loaded instrument is shared.
+  function instrumentForReport(instrument, engagement, narrative) {
+    if (!instrument || !isOwnerOperator(engagement, narrative)) return instrument;
+    var copy = Object.assign({}, instrument);
+    copy.requirements = (instrument.requirements || []).map(function (r) {
+      return r.rationaleOwnerOperator ? Object.assign({}, r, { rationale: r.rationaleOwnerOperator }) : r;
+    });
+    return copy;
   }
 
   // The narrative pack (data/instruments/risk-appetite/narrative.json). The
@@ -4803,6 +4838,9 @@ window.App.Report = (function () {
     furtherRecommendations: furtherRecommendations,
     furtherRecommendationsLead: furtherRecommendationsLead,
     mlRoadmapLead: mlRoadmapLead,
+    offersOwnerOperator: offersOwnerOperator,
+    isOwnerOperator: isOwnerOperator,
+    instrumentForReport: instrumentForReport,
     mlFindingRows: mlFindingRows,
     mlProfileLine: mlProfileLine,
     mlRoadmapEmptyText: mlRoadmapEmptyText,

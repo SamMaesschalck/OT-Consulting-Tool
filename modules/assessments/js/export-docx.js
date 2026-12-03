@@ -7412,6 +7412,9 @@ window.App.ExportDOCX = (function () {
     if (narrative && R0 && R0.personaliseNarrative) {
       var tgt = ((engagement && engagement.targets) || []).filter(function (t) { return t.id === opts.targetId; })[0];
       narrative = R0.personaliseNarrative(narrative, engagement, instrument, tgt);
+      // Owner-operator: each requirement's "why this matters" in its
+      // owner-operator wording, where it has one.
+      if (R0.instrumentForReport) instrument = R0.instrumentForReport(instrument, engagement, narrative);
     }
 
     // The organisation-wide document is its own shape, across every selected
