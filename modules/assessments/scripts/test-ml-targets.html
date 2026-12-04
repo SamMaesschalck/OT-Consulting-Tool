@@ -132,6 +132,9 @@ H.test(function (ok, done) {
          "Word: the roadmap's lead sentence matches the screen");
       ok(paras.some(function (p) { return /^The roadmap in this report follows the consultant's priority order\./.test(p); }), "Word: the executive summary says the roadmap is in the consultant's order");
       ok(/Target: not set/.test(all), "Word: a roadmap entry without a target says not set");
+      var pri = paras.filter(function (p) { return /^Priority: P\d+/.test(p); });
+      ok(pri.length >= 3 && pri.every(function (p) { return !/not met/i.test(p); }),
+         "Word: the priority line does not repeat not met, which the heading and achieved maturity already say", pri.join(" | "));
       ok(!/already meet their target/.test(all) && /No target maturity is set for these items/.test(all), "Word: Further recommendations do not claim a target is met");
 
       // No ranks: the executive summary keeps the pack's sentence.

@@ -4418,7 +4418,8 @@ window.App.ExportDOCX = (function () {
       }));
       var priChildren = [ run("Priority: ", { bold: true }), run("P" + (i + 1), { bold: true }) ];
       if (pb.label) priChildren.push(run(" (" + pb.label + ")", { bold: true }));
-      if (it.isNotMet) priChildren.push(run("   not met", { bold: true, color: COLOR.gap }));
+      // Not met is already in the heading and in Achieved maturity; it is not
+      // repeated here.
       children.push(new window.docx.Paragraph({ style: "BodyText", indent: { left: 360 }, spacing: { after: 60 }, children: priChildren }));
 
       if (req.verbatimText) children.push(nis2Field("What this requires", req.verbatimText));
