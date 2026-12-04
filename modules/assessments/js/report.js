@@ -3398,7 +3398,8 @@ window.App.Report = (function () {
       h("span", null, [h("span", { class: "sw na"   }), "ML1 Initial"]),
       h("span", null, [h("span", { class: "sw near" }), "ML2 Managed"]),
       h("span", null, [h("span", { class: "sw met"  }), "ML3 Defined / Practiced"]),
-      h("span", null, [h("span", { class: "sw target" }), "ML4 Improving"])
+      h("span", null, [h("span", { class: "sw target" }), "ML4 Improving"]),
+      h("span", null, [h("span", { class: "sw", style: "background:#CBD5DE;" }), "Not applicable"])
     ]);
   }
 
@@ -3408,7 +3409,8 @@ window.App.Report = (function () {
     var rows = groups.map(function (g) {
       return {
         label: (g[codeField] || g[keyField]) + " " + g.name,
-        notMet: g.counts.notMet, ml1: g.counts.ML1, ml2: g.counts.ML2, ml3: g.counts.ML3, ml4: g.counts.ML4
+        notMet: g.counts.notMet, ml1: g.counts.ML1, ml2: g.counts.ML2, ml3: g.counts.ML3, ml4: g.counts.ML4,
+        na: g.counts.na
       };
     });
     var chart = window.App.Charts.mlDistributionBars(rows, { width: 640, labelWidth: 280 });
@@ -3511,6 +3513,14 @@ window.App.Report = (function () {
           ]);
         }))
       ]);
+      // A grouping where every requirement is not applicable has nothing to
+      // report: one line says so, in place of a profile and a table of N/A rows.
+      if (el.total === 0) {
+        return h("div", { class: "card" }, [
+          h("div", { class: "card-h" }, [h("h2", { text: el.elementId + " - " + el.name })]),
+          h("div", { class: "card-b" }, [h("p", { class: "muted ml-findings-na", style: "margin:0;", text: mlAllNaLine(el, instrument) })])
+        ]);
+      }
       return h("div", { class: "card" }, [
         h("div", { class: "card-h" }, [h("h2", { text: el.elementId + " - " + el.name })]),
         h("div", { class: "card-b" }, [
@@ -3523,6 +3533,10 @@ window.App.Report = (function () {
         ])
       ]);
     });
+  }
+  function mlAllNaLine(el, instrument) {
+    var n = (el.requirements || []).length;
+    return "All " + n + " requirements in this " + mlNoun(instrument, "elementNoun") + " were marked not applicable.";
   }
 
   // What the ML roadmap covers and in what order, in one place so the screen
@@ -4842,6 +4856,7 @@ window.App.Report = (function () {
     isOwnerOperator: isOwnerOperator,
     instrumentForReport: instrumentForReport,
     mlFindingRows: mlFindingRows,
+    mlAllNaLine: mlAllNaLine,
     mlProfileLine: mlProfileLine,
     mlRoadmapEmptyText: mlRoadmapEmptyText,
     // Shared so the screen and the document split the consultant's next-steps

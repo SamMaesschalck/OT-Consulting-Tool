@@ -492,7 +492,10 @@ window.App.Charts = (function () {
         { v: r.ml1 || 0,    c: COLOR_ML1 },
         { v: r.ml2 || 0,    c: COLOR_ML2 },
         { v: r.ml3 || 0,    c: COLOR_ML3 },
-        { v: r.ml4 || 0,    c: COLOR_ML4 }
+        { v: r.ml4 || 0,    c: COLOR_ML4 },
+        // Not applicable last, in light grey: a grouping that is all N/A
+        // still gets its bar, plainly marked, rather than reading as blank.
+        { v: r.na || 0,     c: COLOR_NA }
       ];
       var total = segs.reduce(function (a, s) { return a + s.v; }, 0);
       if (total <= 0) {
@@ -508,7 +511,9 @@ window.App.Charts = (function () {
         x += segW;
       });
       var counts = el("text", { x: barX + barW + 6, y: y + 14, fill: COLOR_TEXT, "font-size": "11", "font-weight": "600" }, svg);
-      counts.textContent = (r.notMet || 0) + " / " + (r.ml1 || 0) + " / " + (r.ml2 || 0) + " / " + (r.ml3 || 0) + " / " + (r.ml4 || 0);
+      var rated = (r.notMet || 0) + (r.ml1 || 0) + (r.ml2 || 0) + (r.ml3 || 0) + (r.ml4 || 0);
+      counts.textContent = rated === 0 && (r.na || 0) > 0 ? "N/A"
+        : (r.notMet || 0) + " / " + (r.ml1 || 0) + " / " + (r.ml2 || 0) + " / " + (r.ml3 || 0) + " / " + (r.ml4 || 0);
     });
     return svg;
   }

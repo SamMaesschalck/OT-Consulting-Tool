@@ -4358,6 +4358,8 @@ window.App.ExportDOCX = (function () {
     var headers = ["ID", "Requirement", "Rating"].concat(withTarget ? ["Target"] : []).concat(["Finding"]);
     scored.byElement.forEach(function (el) {
       children.push(h2(el.elementId + " " + el.name));
+      // Every requirement not applicable: one line, no profile or table.
+      if (el.total === 0) { children.push(body(R.mlAllNaLine(el, instrument), { color: COLOR.muted })); return; }
       children.push(body("Profile: " + R.mlProfileLine(el) + " Mean ML " + window.App.ScoringProgramML.formatMean(el.meanMl) + " (context only)."));
       var rows = [ buildHeaderRow(headers, widths) ];
       R.mlFindingRows(el, scored).forEach(function (r) {
@@ -4457,9 +4459,12 @@ window.App.ExportDOCX = (function () {
     ]));
     children.push(body("The profile covers "+scored.overall.total+" applicable requirements, assessed against "+window.App.Report.standardRef(instrument)+".",{color:COLOR.muted,spacing:{before:180,after:0}}));
     children.push(h2("Maturity distribution by " + window.App.Report.mlNoun(instrument, "elementNoun")));
-    children.push(sbStackTable(scored.byElement.map(function(el){ return sbStackRow(el.elementId+" "+el.name,[{n:el.counts.notMet,color:COLOR.gap},{n:el.counts.ML1,color:COLOR.soft},{n:el.counts.ML2,color:COLOR.near},{n:el.counts.ML3,color:COLOR.met},{n:el.counts.ML4,color:COLOR.blue}]); })));
-    children.push(sbLegend([{color:COLOR.gap,label:"Not met"},{color:COLOR.soft,label:"ML1"},{color:COLOR.near,label:"ML2"},{color:COLOR.met,label:"ML3"},{color:COLOR.blue,label:"ML4"}]));
-    var foc=scored.byElement.slice().sort(function(a,b){return (a.meanMl||0)-(b.meanMl||0);}).slice(0,3);
+    children.push(sbStackTable(scored.byElement.map(function(el){ return sbStackRow(el.elementId+" "+el.name,[{n:el.counts.notMet,color:COLOR.gap},{n:el.counts.ML1,color:COLOR.soft},{n:el.counts.ML2,color:COLOR.near},{n:el.counts.ML3,color:COLOR.met},{n:el.counts.ML4,color:COLOR.blue},{n:el.counts.na,color:COLOR.naSeg}]); })));
+    children.push(sbLegend([{color:COLOR.gap,label:"Not met"},{color:COLOR.soft,label:"ML1"},{color:COLOR.near,label:"ML2"},{color:COLOR.met,label:"ML3"},{color:COLOR.blue,label:"ML4"},{color:COLOR.naSeg,label:"N/A"}]));
+    // Only groupings with a rated requirement: one that is all N/A (or not yet
+    // rated) has no mean, and counting that as 0 put it at the top of the list.
+    // It still has its bar in the chart above.
+    var foc=scored.byElement.filter(function(el){return el.meanMl!==null&&el.meanMl!==undefined;}).sort(function(a,b){return a.meanMl-b.meanMl;}).slice(0,3);
     if(foc.length){ children.push(h2("Where to focus first")); children.push(body("These have the lowest mean maturity.",{color:COLOR.muted,spacing:{after:40}}));
       foc.forEach(function(el,i){ children.push(sbFocusCard(i+1, el.elementId+" "+el.name, "mean ML "+MLs.formatMean(el.meanMl)+(el.counts.notMet>0?" · "+el.counts.notMet+" not met":""))); children.push(sbSpacer()); }); }
     return children;
@@ -4471,7 +4476,7 @@ window.App.ExportDOCX = (function () {
     var scored = scoredAll.perTarget.filter(function (t) { return t.target.id === target.id; })[0].result;
 
     var chartRows = scored.byElement.map(function (el) {
-      return { label: el.elementId + " " + el.name, notMet: el.counts.notMet, ml1: el.counts.ML1, ml2: el.counts.ML2, ml3: el.counts.ML3, ml4: el.counts.ML4 };
+      return { label: el.elementId + " " + el.name, notMet: el.counts.notMet, ml1: el.counts.ML1, ml2: el.counts.ML2, ml3: el.counts.ML3, ml4: el.counts.ML4, na: el.counts.na };
     });
     var holder = document.createElement("div");
     holder.style.position = "absolute"; holder.style.left = "-10000px";

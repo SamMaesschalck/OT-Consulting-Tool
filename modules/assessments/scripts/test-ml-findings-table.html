@@ -77,6 +77,43 @@ H.test(function (ok, done) {
       ok(wrow[3] === "ML3", "Word: carrying the target", wrow.join(" | "));
       A.UI.go("report");
       ok(/>Target</.test(main.querySelector("table.ml-findings-table").outerHTML), "screen: and on screen");
+
+      // A whole area marked not applicable (no wireless on site): it keeps its
+      // bar in the chart, but is not a place to "focus first" and has no table.
+      E.setDefaultTargetMl(tid, null);
+      var naEl = inst.elements.filter(function (e) { return e.id !== re.elementId; })[0];
+      var naReqs = inst.requirements.filter(function (r) { return r.elementId === naEl.id; });
+      naReqs.forEach(function (r) { E.setResponse(tid, r.id, { applicable: false, ml: "na" }); });
+      // Rate one requirement in every other area, so each other area has a mean.
+      inst.elements.forEach(function (e) {
+        if (e.id === naEl.id) return;
+        var r0 = inst.requirements.filter(function (r) { return r.elementId === e.id; })[0];
+        if (r0 && !(E.findResponse(tid, r0.id) || {}).ml) E.setResponse(tid, r0.id, { applicable: true, ml: "ML3" });
+      });
+      A.UI.go("report");
+      var chartTexts = Array.prototype.map.call(main.querySelectorAll("svg text"), function (t) { return t.textContent; });
+      ok(chartTexts.indexOf(naEl.id + " " + naEl.name) !== -1 && chartTexts.indexOf("N/A") !== -1, "screen: the all-N/A area keeps its bar in the chart, marked N/A");
+      var naCard = Array.prototype.filter.call(main.querySelectorAll(".card"), function (c) { var h2 = c.querySelector(".card-h h2"); return h2 && h2.textContent === naEl.id + " - " + naEl.name; })[0];
+      ok(!!naCard && !naCard.querySelector("table") && /All \d+ requirements in this functional area were marked not applicable\./.test(naCard.textContent),
+         "screen: its findings say so in one line, with no table", naCard && naCard.textContent);
+      return new Promise(function (res) {
+        A.ExportDOCX.buildAsync(E.state.engagement, E.state.instrument, E.state.taxonomy, E.state.profile,
+          E.getActiveNarrative(), { targetId: tid }, function (err, blob) { res(blob); });
+      }).then(function (blob) { return H.unzipText(blob); });
+    }).then(function (parts) {
+      var xml = (parts.filter(function (p) { return p.name === "word/document.xml"; })[0] || {}).text || "";
+      var paras = Array.prototype.map.call(new DOMParser().parseFromString(xml, "application/xml").getElementsByTagNameNS(W, "p"), function (p) {
+        return Array.prototype.map.call(p.getElementsByTagNameNS(W, "t"), function (t) { return t.textContent; }).join("");
+      });
+      var naEl = E.state.instrument.elements.filter(function (e) { return E.scoreActiveTarget().byElement.some(function (b) { return b.elementId === e.id && b.total === 0; }); })[0];
+      var f = paras.indexOf("Where to focus first");
+      var focus = f === -1 ? [] : paras.slice(f + 1, f + 12);
+      ok(f !== -1 && focus.join(" | ").indexOf(naEl.id + " ") === -1, "Word: the all-N/A area is not in Where to focus first", focus.join(" | "));
+      ok(paras.some(function (p) { return p.indexOf(naEl.id + " " + naEl.name) === 0; }) && paras.some(function (p) { return /ML4\s+■ N\/A/.test(p); }),
+         "Word: it is still in the scorecard chart, with an N/A legend");
+      var h = paras.lastIndexOf(naEl.id + " " + naEl.name);
+      ok(h !== -1 && /^All \d+ requirements in this functional area were marked not applicable\.$/.test(paras[h + 1]),
+         "Word: its findings are one line", paras[h + 1]);
       done();
     }).catch(function (e) { ok(false, "threw: " + e.message); done(); });
   } catch (e) {
