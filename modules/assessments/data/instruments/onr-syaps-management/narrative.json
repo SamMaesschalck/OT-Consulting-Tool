@@ -3,7 +3,7 @@
     "boilerplate":  {
                         "report_intro":  "This report sets out an informal gap assessment against the ONR Security Assessment Principles (SyAPs). It covers Fundamental Security Principles 1 to 5 (the security-management and organisational principles) together with cyber and information risk management (SyDP 7.1). Each regulatory expectation is recorded as Achieved, Partially achieved or Not achieved against the selected dutyholder profile. The roadmap, drawn from the evidence gathered, covers the expectations that are not yet achieved or could not be verified.",
                         "not_formal_caveat":  "This gap analysis is intended to support improvement. It is not an ONR assessment or inspection and does not determine compliance with the Nuclear Industries Security Regulations 2003. It neither constitutes nor approves a security plan. The judgements are the consultant's, made against the published SyAPs expectations, and should be confirmed through the dutyholder's own arrangements and, where required, with ONR.",
-                        "how_to_read":  "Each regulatory expectation is assessed as Achieved, Partially achieved or Not achieved. The results are reported for each Fundamental Security Principle as counts of these states, and there is no overall score. An expectation that could not be verified is marked Unknown, which lowers confidence in the results. The selected dutyholder profile sets how much demonstration is expected. The roadmap lists every in-scope expectation that is not yet achieved or could not be verified.",
+                        "how_to_read":  "Each regulatory expectation is assessed as Achieved, Partially achieved or Not achieved. There is no overall score: for each Fundamental Security Principle, the report counts the expectations in each state. An expectation that could not be verified is marked Unknown, which lowers confidence in the results. The selected dutyholder profile sets how much the dutyholder is expected to demonstrate. The roadmap lists every in-scope expectation that is not yet achieved or could not be verified.",
                         "series_context":  "The Security Assessment Principles (SyAPs) are published by the Office for Nuclear Regulation and set out what ONR expects of a dutyholder's security arrangements. ONR's Technical Assessment Guides describe in more detail what each principle expects, and this assessment draws on both."
                     },
     "templates":  {
@@ -21,9 +21,9 @@
                                                "exec_unknown":  "{unknownCount|expectation|expectations} could not be verified and {unknownCount?is|are} marked Unknown.",
                                                "exec_gap_shape":  "{gapConcentrationSentence}",
                                                "exec_path_forward":  "This report sets out a prioritised roadmap for closing these gaps, with reference to the relevant Technical Assessment Guides.",
-                                               "exec_confidence":  "These findings rest on answers for {coveragePct} of applicable expectations ({confidenceLabel}). SyAPs does not produce a single grade, so the results are reported as counts of Achieved, Partially achieved and Not achieved expectations for each Fundamental Security Principle.",
+                                               "exec_confidence":  "These findings rest on answers for {coveragePct} of applicable expectations ({confidenceLabel}).",
                                                "verdictPhrases":  {
-                                                                      "foundations":  "demonstrates strong alignment with the expectations",
+                                                                      "foundations":  "is strongly aligned with the expectations",
                                                                       "recognised":  "is partly aligned with the expectations",
                                                                       "substantial":  "has substantial gaps"
                                                                   },
@@ -34,8 +34,8 @@
                                                                              }
                                            },
                              "boilerplate":  {
-                                                 "exec_partial_vs_absent":  "An expectation marked Partially achieved has some elements in place, so closing it extends work already begun. An expectation marked Not achieved has not yet been demonstrated and needs new arrangements, which usually take more time and money.",
-                                                 "regulatory_stakes":  "ONR uses the Security Assessment Principles to judge the effectiveness of a dutyholder's security arrangements under the Nuclear Industries Security Regulations 2003. ONR engagement, a security plan review or internal assurance would focus on the expectations below the expected state.",
+                                                 "exec_partial_vs_absent":  "Where an expectation is Partially achieved, some elements are in place and the remaining work builds on them. Where it is Not achieved, it has not yet been demonstrated and needs new arrangements, which usually take more time and money.",
+                                                 "regulatory_stakes":  "ONR uses the Security Assessment Principles to judge how effective a dutyholder's security arrangements are under the Nuclear Industries Security Regulations 2003. ONR engagement, a security plan review or internal assurance would focus on the expectations below the expected state.",
                                                  "not_determination":  ""
                                              },
                              "consultantBlocks":  {

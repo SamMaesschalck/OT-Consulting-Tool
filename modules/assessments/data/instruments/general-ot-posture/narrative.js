@@ -8,12 +8,12 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
     "_note":  "Narrative for the General OT Security Posture report. Boilerplate and domain text inserted VERBATIM; data lines composed ONLY from templates. The generator must not free-write prose.",
     "boilerplate":  {
                         "report_intro":  "This report gives management a high-level view of the operational technology security posture of {clientName}, as an early indication of strengths, weaknesses and priorities. It is based on a structured interview covering seven domains, and the question-by-question detail is in the companion workbook.",
-                        "about_instrument":  "Each question is scored on the consultant's judgement of the answer given, so the grade reflects what could be established in conversation and has not been technically verified. The grade is indicative. It is not a conformance assessment against a standard such as ISA/IEC 62443 or a regulatory assessment.",
-                        "how_to_read":  "Each question is scored on a four-point scale, from not in place to fully in place and managed, using the consultant's judgement of the answer. Questions are grouped into seven domains, and each domain receives a grade. The overall grade starts from the average across the domains and is then held down so that it can never sit more than two grades above the weakest domain, and the top grade is given only when every domain reaches it. An area in poor shape therefore pulls the headline down sharply, and stronger areas cannot average it away. A coverage figure shows how many questions could be answered. Where coverage is low, the grade is shown as indicative only and should be confirmed. An Unknown answer reduces coverage and does not count as a failure. Questions that do not apply are excluded.",
+                        "about_instrument":  "Each question is scored on the consultant's judgement of the answer given, so the grade reflects what could be established in conversation and has not been technically verified. The grade is indicative only, and is not a conformance assessment against a standard such as ISA/IEC 62443 or a regulatory assessment.",
+                        "how_to_read":  "Each question is scored on a four-point scale, from not in place to fully in place and managed, using the consultant's judgement of the answer. Questions are grouped into seven domains, and each domain receives a grade. The overall grade starts from the average across the domains, but it never sits more than two grades above the weakest domain, and the top grade is given only when every domain reaches it. One area in poor shape therefore pulls the headline down sharply, however well the others score. A coverage figure shows how many questions could be answered. Where coverage is low, the grade is shown as indicative only and should be confirmed. An Unknown answer reduces coverage and does not count as a failure. Questions that do not apply are excluded.",
                         "method":  "The assessment was carried out as a structured interview with site, engineering and security staff, supported by any documents and observations available at the time. Each scored answer reflects the consultant's judgement of the response given. [Consultant to confirm or adjust this description so it matches how the session was run.]",
                         "limitations":  "This is a point-in-time, interview-based assessment of what could be established in the time available and from the evidence offered. It does not verify controls in technical depth, which is the role of the detailed assessments. Where coverage was low or answers were uncertain, the grade should be treated as provisional.",
                         "indicative_grade_caveat":  "The grade in this report is an indicative, high-level read based on a structured interview and the evidence available at the time. It does not measure conformance against ISA/IEC 62443 or any other standard, and it is not a regulatory assessment. Its purpose is to show where the organisation's operational technology security stands and where to look first. Conformance is established by the detailed assessments that follow in the priority areas.",
-                        "unknown_explained":  "An Unknown answer has not been used to push a domain's capability score up or down. Not knowing is treated as a finding about visibility. It is not counted as a gap in control. Unknown answers do reduce the coverage figure, and they lower confidence in the resulting grade. A 'Low' or 'Moderate' confidence note next to a grade means that a meaningful share of the questions in that domain, or overall, could not be answered with certainty.",
+                        "unknown_explained":  "An Unknown answer does not move a domain's capability score up or down. Not knowing is reported as a finding about visibility and is not counted as a gap in control. Unknown answers do reduce the coverage figure, and they lower confidence in the resulting grade. A 'Low' or 'Moderate' confidence note next to a grade means that a meaningful share of the questions in that domain, or overall, could not be answered with certainty.",
                         "series_context":  "The assessment points to the areas where a detailed assessment against ISA/IEC 62443, the NCSC CAF or whichever regime applies will be worth the effort."
                     },
     "executiveSummary":  {
@@ -26,7 +26,7 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
                                                "exec_gap_shape":  "Grades vary across the domains. {gapConcentrationSentence}{capClause}",
                                                "exec_path_forward":  "The priorities take account of OT operating constraints.",
                                                "exec_confidence":  "This grade is based on answers to {coveragePct} of the applicable questions ({confidenceLabel}).",
-                                               "capClause":  " The headline has been held down to {headlineGrade}, because it may not sit more than two grades above the weakest domain and the stronger domains cannot average it up.",
+                                               "capClause":  " The headline has been held down to {headlineGrade}, because it may not sit more than two grades above the weakest domain, however strong the others are.",
                                                "capClauseCeiling":  " With {weakestDomainName} graded {weakestGrade}, the headline could not have been higher than {headlineGrade}.",
                                                "capClauseUnanimous":  " The top grade is reserved for an assessment where every domain reaches it, so the headline is held at {headlineGrade}.",
                                                "gapConcentrationFragments":  {
@@ -36,7 +36,7 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
                                            },
                              "boilerplate":  {
                                                  "exec_weakest_domain":  "",
-                                                 "exec_indicative":  "The grade is an early read of where OT security stands and where to look first. It does not verify controls in technical depth. The detailed assessments it points to do that.",
+                                                 "exec_indicative":  "The grade is an early read of where OT security stands and where to look first. Verifying controls in technical depth is left to the detailed assessments it points to.",
                                                  "not_determination":  ""
                                              },
                              "consultantBlocks":  {
@@ -49,7 +49,7 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
     "domain_narrative":  {
                              "gov":  {
                                          "purpose":  "This domain looks at whether OT security has an owner, is understood as a risk, and has the support of policy and management.",
-                                         "why_it_matters":  "Without clear ownership and an accurate picture of the risk, OT security tends to be no one's job and gets attention only after an incident. Governance turns scattered good intentions into sustained effort and funding."
+                                         "why_it_matters":  "Without clear ownership and an accurate picture of the risk, OT security tends to be no one's job and gets attention only after an incident. With governance in place, the scattered good intentions of individual teams get sustained effort and funding."
                                      },
                              "assets":  {
                                             "purpose":  "Asset visibility is about whether the organisation knows what is in its OT environment and what is connected to it.",
@@ -57,11 +57,11 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
                                         },
                              "arch":  {
                                           "purpose":  "The questions in this domain deal with how the OT environment is separated from other networks and divided internally, and how access and data crossing those boundaries are controlled.",
-                                          "why_it_matters":  "Segmentation is the control that most limits how far a compromise can spread and keeps critical systems away from the routes attackers use. The architecture decisions made here shape how contained or how exposed an incident will be."
+                                          "why_it_matters":  "Segmentation does more than any other control to limit how far a compromise can spread, and it keeps critical systems away from the routes attackers use. The architecture chosen here largely decides whether an incident stays contained."
                                       },
                              "access":  {
                                             "purpose":  "Access control here means how identities and privileges are managed for the people and vendors who can reach OT systems.",
-                                            "why_it_matters":  "Shared logins, default passwords and standing broad access are common in OT, and they are what allows a minor foothold to become control of a process. Disciplined access control limits both accidents and attackers."
+                                            "why_it_matters":  "Shared logins, default passwords and standing broad access are common in OT, and they let a minor foothold become control of a process. Disciplined access control limits both accidents and attackers."
                                         },
                              "protect":  {
                                              "purpose":  "Five protective controls are assessed on OT systems: patching, malware protection, removable media control, hardening and backups.",
@@ -89,8 +89,8 @@ window.App.Data.instruments["general-ot-posture"].narrative = {
                       "weakest_question_item":  "{prompt} (scored {bandLabel}).",
                       "safety_note":  "This point concerns a safety-related system and should be treated as a priority.",
                       "headline_cap_note_unanimous":  "The top grade is awarded only where every domain reaches it, so the headline is held at {headlineGrade} even though the average is higher. The domains below the top grade are named in the results.",
-                      "headline_cap_note":  "The grade has been held down relative to the weakest domain, {weakestDomain} ({weakestGrade}), so a single weak area is not hidden by stronger ones.",
-                      "headline_cap_note_multi":  "The grade has been held down relative to the weakest domains ({weakestDomainsList}, all {weakestGrade}), so a cluster of weak areas is not hidden by stronger ones.",
+                      "headline_cap_note":  "The grade has been held down because of the weakest domain, {weakestDomain} ({weakestGrade}), so that one weak area stays visible however strong the others are.",
+                      "headline_cap_note_multi":  "The grade has been held down because of the weakest domains ({weakestDomainsList}, all {weakestGrade}), so that they stay visible however strong the others are.",
                       "weakest_named":  "The weakest domain is {weakestDomain}, graded {weakestGrade}.",
                       "weakest_named_multi":  "The weakest domains are {weakestDomainsList}, all graded {weakestGrade}.",
                       "priority_intro":  "Priority for attention, worst to best across the assessed domains:",

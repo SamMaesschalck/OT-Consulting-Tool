@@ -11,7 +11,7 @@
     "targetDimensionLabel":  "Entity",
     "status":  "active",
     "framing":  "This is a short, high-level gap check against the EU NIS2 Directive (Directive (EU) 2022/2555). It asks one question on governance (Article 20), one on each of the ten risk-management measures in Article 21(2)(a)-(j) and one on incident reporting (Article 23). Each answer is judged Achieved, Partially Achieved or Not Achieved. The result shows where to look first, and the full NIS2 Assessment covers each obligation in detail. The check supports readiness work and does not determine legal compliance with NIS2 or its national transposition.",
-    "sourceNote":  "High-level items paraphrased from Directive (EU) 2022/2555, Articles 20, 21 and 23. Confirm scope against the relevant national transposition; verify wording against the official Official Journal text. The \u0027rationale\u0027 (why this matters) for each item is best-practice interpretation (e.g. ISO/IEC 27001, NIST CSF, ENISA guidance) explaining the security intent; it is not text from, or a legal interpretation of, the Directive.",
+    "sourceNote":  "High-level items paraphrased from Directive (EU) 2022/2555, Articles 20, 21 and 23. Confirm scope against the relevant national transposition; verify wording against the Official Journal text. The \u0027rationale\u0027 (why this matters) for each item is best-practice interpretation (e.g. ISO/IEC 27001, NIST CSF, ENISA guidance) explaining the security intent; it is not text from, or a legal interpretation of, the Directive.",
     "states":  [
                    {
                        "value":  "achieved",

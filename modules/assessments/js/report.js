@@ -229,11 +229,11 @@ window.App.Report = (function () {
           return h("p", { class: "muted", style: "margin:10px 0 0;", text:
             (over.length === 1 ? over[0].frId + " exceeds its target" : joinNames(over.map(function (p) { return p.frId; })) + " exceed their targets") +
             " (" + over.map(function (p) { return p.frId + " reaches " + S.formatSL(p.achieved) + " against " + S.formatSL(p.targetSL); }).join("; ") +
-            "). Raising the target for these would cost little, so they are worth looking at when the zone model is next reviewed." });
+            "). Their targets could be raised at little cost when the zone model is next reviewed." });
         })(),
         propped.length ? h("p", { class: "muted", style: "margin:10px 0 0;", text:
           (propped.length === 1 ? propped[0].frId + " holds its level" : propped.map(function (p) { return p.frId; }).join(", ") + " hold their levels") +
-          " only through a compensating countermeasure. Compensating measures tend to lapse first, and the second vector shows the level that would remain if one did." }) : null,
+          " only through a compensating countermeasure. Such measures are often the first to lapse, and the second vector shows the level that would remain if one did." }) : null,
         spec.note ? h("p", { class: "muted", style: "margin:10px 0 0;", text: spec.note }) : null
       ])
     ]);
@@ -469,7 +469,7 @@ window.App.Report = (function () {
     var programme = (companionIds || []).filter(function (id) { return /62443-2-1/.test(id); });
     return programme.length
       ? "A programme assessment against ISA/IEC 62443-2-1 was also carried out for this engagement and is reported separately. The two should be read together. The Security Levels here describe what the technology can do, and the programme assessment describes whether the organisation sustains it."
-      : "The Security Levels in this report are a technical conformance result. They describe what the system or component can do, as configured and observed. They do not show whether the organisation runs a security programme around it, covering policies, competence, patching discipline and incident response. That is assessed against ISA/IEC 62443-2-1, which was not part of this engagement.";
+      : "The Security Levels in this report are a technical conformance result: what the system or component can do, as configured and observed. Whether the organisation runs a security programme around it (policies, competence, patching discipline, incident response) is assessed against ISA/IEC 62443-2-1, which was not part of this engagement.";
   }
 
   function programmeContextCard(instrument, companionIds) {
@@ -865,7 +865,7 @@ window.App.Report = (function () {
       }
     }
     msg += " Overall closeness is " + S.formatPct(scored.overallCloseness) +
-      ". It is shown for context only, because the weakest link decides whether the target is met.";
+      ". It is given for context only: whether the target is met depends on the weakest result.";
     return msg;
   }
 
@@ -1325,7 +1325,7 @@ window.App.Report = (function () {
     na: ["Not applicable", "The item cannot apply here and is excluded from the result. The reason is recorded against it."],
     notAssessed: ["Not assessed", "No position was established. The item is reported as a gap in coverage and is not assumed to be in place."],
     roadmap: ["Roadmap", "The gaps in the order the consultant judges they should be tackled. The consultant also sets the priority, owner, business impact and recommended action for each."],
-    basis: ["Basis of assessment", "The record of interviews held, documents reviewed and systems observed. Each verdict rests on this record, and it allows the assessment to be repeated."]
+    basis: ["Basis of assessment", "The record of interviews held, documents reviewed and systems observed. Each verdict is based on this record, and the assessment can be repeated from it."]
   };
 
   // The glossary is one section like any other, so the consultant's own terms
@@ -1435,14 +1435,14 @@ window.App.Report = (function () {
     function mid(s) { return /^[A-Z][^A-Z]*$/.test(s) ? s.toLowerCase() : s; }
     var isCAF = /^ncsc-caf/.test((instrument && instrument.id) || "");
     var structure = [
-      [objective, "The top-level grouping of the framework. Results are reported for each " + mid(objective) + " and are not combined into a single score."],
-      [principle, "A grouping within " + (/^[aeiou]/i.test(objective) ? "an " : "a ") + mid(objective) + ". Its result is a profile of the states beneath it."],
+      [objective, "The top-level grouping of the framework. Results are reported for each " + mid(objective) + "."],
+      [principle, "A grouping within " + (/^[aeiou]/i.test(objective) ? "an " : "a ") + mid(objective) + ". Its result is the mix of states recorded for the items beneath it."],
       [outcome, "The individual item assessed. The consultant records one state against each."],
-      [profile, "The set of expectations applied. It decides which items are in scope and what state each is expected to reach, so the same assessment read against a different " + mid(profile) + " can give a different result."],
+      [profile, "The set of expectations applied: which items are in scope, and what state each is expected to reach. The same assessment read against a different " + mid(profile) + " can give a different result."],
       ["Expected state", "The state the selected " + mid(profile) + " expects. An item meets it when the recorded state is at or above it, and items below it go on the roadmap."]
     ];
     var terms = [
-      ["No single score", "The result is a profile, with no overall grade or percentage. The counts of items meeting and falling below expectation are reported for each " + mid(objective) + " and are not averaged into one number."],
+      ["No single score", "There is no overall grade or percentage. For each " + mid(objective) + ", the report gives the number of items that meet the expectation and the number that fall below it."],
       COMMON_TERMS.coverage,
       COMMON_TERMS.notAssessed,
       COMMON_TERMS.roadmap,
@@ -1469,7 +1469,7 @@ window.App.Report = (function () {
           ["A / B", "The position is strong. What is expected is in place and managed."],
           ["C / D", "The position is mixed. Parts are in place, but there is material work to do."],
           ["E / F", "The position is weak. Little or nothing of what is expected is in place."],
-          ["Indicative", "The grade is an early read from a structured interview. It does not assess conformance with a standard and is not a regulatory determination. It shows where a detailed assessment should focus."]
+          ["Indicative", "The grade is an early read from a structured interview, showing where a detailed assessment should focus. It does not assess conformance with a standard and is not a regulatory determination."]
         ] },
       { heading: "How the headline is set", rows: [
           ["Headline grade", "The one indicative grade for the whole assessment, worked out from the " + noun + " grades as How to read this report explains."],
@@ -1500,7 +1500,7 @@ window.App.Report = (function () {
            mlNoun(instrument, "elementNoun") + "."],
           ["Requirement", "The individual practice assessed. Each is placed at one maturity level, independently of the others."],
           ["Target maturity level", "The level the organisation is aiming at for that requirement. Results are read against it."],
-          ["No single grade", "Results are a profile across the " + mlNoun(instrument, "elementNounPlural") + ". Maturity levels are not averaged into one programme score."]
+          ["No single grade", "There is no overall programme score. The report gives the maturity level reached for each requirement, across the " + mlNoun(instrument, "elementNounPlural") + "."]
         ] },
       { heading: "Terms used in the findings",
         rows: [COMMON_TERMS.unknown, COMMON_TERMS.na, COMMON_TERMS.coverage, COMMON_TERMS.roadmap, COMMON_TERMS.basis] }
@@ -1524,7 +1524,7 @@ window.App.Report = (function () {
       { heading: "How the assessment is structured", rows: [
           ["NIS2 area", "The heading under which obligations are grouped. Results are given as a conformance profile for each area."],
           ["Obligation", "The individual requirement assessed, drawn from the Directive."],
-          ["Conformance percentage", "A figure shown for context only. It is not a pass mark and does not replace the profile of states."],
+          ["Conformance percentage", "A figure given for context only. The result is the state recorded against each obligation."],
           ["Legal compliance", "This is a gap assessment against the Directive's obligations. It is not a legal opinion or a determination by a competent authority."]
         ] },
       { heading: "Terms used in the findings",
@@ -1552,16 +1552,16 @@ window.App.Report = (function () {
     var states = (own.length ? own.map(function (s) { return [s.label, MEANING[s.value]]; }) : FALLBACK.map(function (f) { return [f[1], MEANING[f[0]]]; }))
       .concat([[COMMON_TERMS.unknown[0], COMMON_TERMS.unknown[1]], [COMMON_TERMS.na[0], COMMON_TERMS.na[1]]]);
     var structure = [
-      ["Category", "The top-level grouping. Results are reported for each category and are not combined into a single score."],
+      ["Category", "The top-level grouping. Results are reported for each category, with no overall score."],
       ["Element", "The individual requirement assessed. The consultant records one state against each."],
-      ["Conformance percentage", "A figure shown for context only. It is not a pass mark and does not replace the profile of states."]
+      ["Conformance percentage", "A figure given for context only. The result is the state recorded against each element."]
     ];
     if (isLayered) {
       // A layer holds its requirements directly: there are no categories or
       // elements in the CRA or the Machinery Regulation.
       structure = [
         ["Requirement", "The individual requirement assessed. The consultant records one state against each."],
-        ["Conformance index", "A figure for each layer, shown for context only. It is not a pass mark and does not replace the profile of states."]
+        ["Conformance index", "A figure for each layer, given for context only. The result is the state recorded against each requirement."]
       ];
       structure.unshift(["Layer", "One of the parts the assessment is split into. Each layer covers its own set of obligations and is reported on its own."]);
       structure.push(["Classification", "The " + ((instrument.display && instrument.display.productNoun) || "product") + "'s classification decides which conformity route applies. The consultant sets it at the start of the assessment."]);
@@ -1597,13 +1597,13 @@ window.App.Report = (function () {
     var notation = [
       ["SL-T (target)", "The Security Level the environment calls for. The asset owner sets it from the consequences of a compromise, and this assessment takes it as given. Every result is judged against it."],
       [achievedLabel + qualifier, spec.label === "SL-C"
-        ? "The Security Level the component is capable of, as built and configured. It is what the product can do, independent of how it is deployed."
+        ? "The Security Level the component is capable of as built and configured, independent of how it is deployed."
         : "The Security Level the system reaches as it is configured and operated. This is the result of the assessment."],
       ["SL vector", "The seven levels written together, one per Foundational Requirement, in the notation the standard uses: { IAC 2  UC 2  SI 1  ... }. It is read against the target vector."]
     ];
 
     var structure = [
-      ["Foundational Requirement (FR)", "One of the seven groups into which the standard divides security. Each is judged and reported separately, and they are not combined into a single score."],
+      ["Foundational Requirement (FR)", "One of the seven groups into which the standard divides security. Each is judged and reported separately, with no combined score."],
       [reqNoun.charAt(0).toUpperCase() + reqNoun.slice(1) + " (" + reqAbbr + ")",
        "An individual requirement within a Foundational Requirement. There are " +
        ((instrument && instrument.requirements && instrument.requirements.length) || "") + " in this assessment."],
@@ -1617,7 +1617,7 @@ window.App.Report = (function () {
 
     var terms = [
       ["Weakest link", "The achieved Security Level of a Foundational Requirement is set by its weakest item. Nothing is averaged, so one shortfall holds the level down however strong everything else is."],
-      ["Floor finding", "A requirement that is not in place at all, or that sits two or more Security Levels below its target. It offers little or no protection where protection is required, so it is treated as a priority."],
+      ["Floor finding", "A requirement that is not in place at all, or that sits two or more Security Levels below its target. It is treated as a priority because it gives little or no protection where protection is required."],
       ["Blocking item", "The specific item holding a Foundational Requirement below its target. Closing the blocking items raises that Foundational Requirement to the next level."],
       ["Closeness", "The share of assessed items that are satisfied. It is shown for context only and does not raise a Security Level. A high closeness with one item missing still means the target is not met."],
       ["Compensating countermeasure", "A measure outside the requirement that delivers the same outcome. It counts towards the level but is also reported separately, because compensating measures are usually the first to lapse."],
@@ -2188,8 +2188,8 @@ window.App.Report = (function () {
         line += ", appearing " + occ + " times in total because a shared gap is inherited by every " +
                 noun + " that depends on it";
       }
-      line += ". A floor finding means the requirement is not in place at all, " +
-              "so it offers little or no protection where protection is required.";
+      line += ". A requirement at floor is not in place at all " +
+              "and gives little or no protection where protection is required.";
       lines.push(line);
       var sharedN = rollup.floorSharedCount || 0;
       if (sharedN > 0) {
@@ -2255,7 +2255,7 @@ window.App.Report = (function () {
           "\"Lowest achieved\" is the lowest level achieved in any of the assessed " + plural +
           ". ISA/IEC 62443-3-3 assigns an achieved Security Level to each " +
           ((instrument && instrument.targetDimensionLabel) || "zone").toLowerCase() +
-          ", so this figure is a floor and is not a Security Level held by the system. Nothing here averages or combines the levels." })
+          ", and none to the system as a whole, so read this figure as a floor." })
       ])
     ]);
   }
@@ -2396,8 +2396,8 @@ window.App.Report = (function () {
   }
   function mlHowToRead(instrument, groupsText) {
     return "Each " + mlNoun(instrument, "requirementNoun") + " is assessed at one maturity level: " + mlLevelsSentence(instrument) +
-      ". Each requirement is levelled on its own. Not met means the requirement is not satisfied at any level. Unknown lowers coverage and confidence, and Not applicable requirements are excluded. Results are a profile across the " +
-      groupsText + ", with no single programme grade.";
+      ". Each requirement is levelled on its own. Not met means the requirement is not satisfied at any level. Unknown lowers coverage and confidence, and Not applicable requirements are excluded. There is no overall programme grade: the report gives the maturity level reached for each requirement across the " +
+      groupsText + ".";
   }
 
   // Groupings a consultant set out of scope for a target, named once
@@ -3578,8 +3578,8 @@ window.App.Report = (function () {
       h("div", { class: "card-h" }, [h("h2", { text: "Maturity profile" })]),
       h("div", { class: "card-b" }, [
         h("p", { style: "border-left:4px solid var(--brand-blue); background:var(--brand-blue-tint); padding:10px 14px; margin:0; color:var(--text);",
-          text: "This is a maturity assessment against " + standardRef(instrument) + ". The result is a profile of achieved maturity levels for each " +
-            mlNoun(instrument, "elementNoun") + ". The mean ML is shown for context only. A requirement that is Not met or below its target ML is reported as a floor finding, so no average can hide it." }),
+          text: "This is a maturity assessment against " + standardRef(instrument) + ". There is no overall grade: the report gives the maturity levels reached in each " +
+            mlNoun(instrument, "elementNoun") + ". The mean ML is given for context only. Requirements that are Not met or below their target ML are also listed separately as floor findings, so they are visible however good the mean looks." }),
         // Groupings set out of scope are named here, once, not on every row.
         mlOutOfScopeLine(scored, instrument)
           ? h("p", { class: "ml-out-of-scope", style: "margin:10px 0 0;", text: mlOutOfScopeLine(scored, instrument) })
@@ -3880,7 +3880,7 @@ window.App.Report = (function () {
       h("div", { class: "card-h" }, [h("h2", { text: "Status of this gap analysis" })]),
       h("div", { class: "card-b" }, [
         h("p", { style: "border-left:4px solid var(--gap); background:var(--gap-bg); padding:10px 14px; margin:0; color:var(--text);",
-          text: "This is a readiness and gap analysis against the obligations of the EU NIS2 Directive (Directive (EU) 2022/2555). The consultant has judged each obligation as Achieved, Partially Achieved or Not Achieved, and there is no single grade or pass mark. The analysis does not determine legal compliance with NIS2 or with the national law that transposes it. Only the relevant competent authority can make that determination. Scope should be confirmed against the applicable national transposition." })
+          text: "This is a readiness and gap analysis against the obligations of the EU NIS2 Directive (Directive (EU) 2022/2555). The consultant has judged each obligation as Achieved, Partially Achieved or Not Achieved. There is no overall grade or pass mark. The analysis does not determine legal compliance with NIS2 or with the national law that transposes it. Only the relevant competent authority can make that determination. Scope should be confirmed against the applicable national transposition." })
       ])
     ]));
 
@@ -3895,7 +3895,7 @@ window.App.Report = (function () {
     // Standing prose + cover sheet close the preview.
     var nis2Boiler = boilerplateStack([
       withAttribution(proseCard("About this assessment", instrument.framing), instrument),
-      proseCard("How to read this report", "Each NIS2 obligation is judged Achieved, Partially Achieved or Not Achieved against full conformance with the Directive. Results are reported as a conformance profile by NIS2 area. The conformance percentage is shown for context only and is not a pass mark. Unknown answers reduce coverage and lower confidence, and Not applicable obligations are excluded. The weakest area is the one with the largest share of its applicable obligations Partially or Not Achieved.")
+      proseCard("How to read this report", "Each NIS2 obligation is judged Achieved, Partially Achieved or Not Achieved against full conformance with the Directive. For each NIS2 area, the results give the number of obligations in each state. The conformance percentage is given for context only. Unknown answers reduce coverage and lower confidence, and Not applicable obligations are excluded. The weakest area is the one with the largest share of its applicable obligations Partially or Not Achieved.")
     ]);
     if (nis2Boiler) container.appendChild(nis2Boiler);
     appendReportTail(container, opts);
@@ -4589,7 +4589,7 @@ window.App.Report = (function () {
       h("div", { class: "card-h" }, [h("h2", { text: "Status of this gap analysis" })]),
       h("div", { class: "card-b" }, [
         h("p", { style: "border-left:4px solid var(--gap); background:var(--gap-bg); padding:10px 14px; margin:0; color:var(--text);",
-          text: "This is a conformance and gap analysis of the CSMS against ISA/IEC 62443-2-1:2010. The consultant has judged each element as Not in place, Partially in place, Largely in place or In place, and there is no single CSMS grade. The analysis does not certify the CSMS or state that it conforms with the standard." })
+          text: "This is a conformance and gap analysis of the CSMS against ISA/IEC 62443-2-1:2010. The consultant has judged each element as Not in place, Partially in place, Largely in place or In place. There is no overall CSMS grade. The analysis does not certify the CSMS or state that it conforms with the standard." })
       ])
     ]));
     container.appendChild(h("div", { class: "card" }, [
@@ -4619,7 +4619,7 @@ window.App.Report = (function () {
     // Standing prose + cover sheet close the preview.
     var csmsBoiler = boilerplateStack([
       withAttribution(proseCard("About this assessment", instrument.framing), instrument),
-      proseCard("How to read this report", "Each CSMS element is judged Not in place, Partially in place, Largely in place or In place against full conformance. Results are reported as a conformance profile by category and element group. The conformance percentage is shown for context only. Unknown answers reduce coverage and lower confidence, and Not applicable elements are excluded. The weakest category is the one with the largest share of its applicable elements Not in place or Partially in place.")
+      proseCard("How to read this report", "Each CSMS element is judged Not in place, Partially in place, Largely in place or In place against full conformance. For each category and element group, the results give the number of elements in each state. The conformance percentage is given for context only. Unknown answers reduce coverage and lower confidence, and Not applicable elements are excluded. The weakest category is the one with the largest share of its applicable elements Not in place or Partially in place.")
     ]);
     if (csmsBoiler) container.appendChild(csmsBoiler);
     appendReportTail(container, opts);
@@ -4679,7 +4679,7 @@ window.App.Report = (function () {
       h("div", { class: "card-h" }, [h("h2", { text: disp.reportBannerTitle || "EU CRA gap assessment (indicative)" })]),
       h("div", { class: "card-b" }, [
         h("p", { style: "border-left:4px solid var(--near); background:var(--near-bg); padding:10px 14px; margin:0; color:var(--text);",
-          text: disp.reportBannerBody || "This is a gap assessment against the EU Cyber Resilience Act. The three layers are scored separately and shown side by side, with no combined CRA score, because missing conformity work blocks market placement however strong the product security is. The assessment supports the conformity work but does not determine or certify conformity." })
+          text: disp.reportBannerBody || "This is a gap assessment against the EU Cyber Resilience Act. The three layers are scored separately and shown side by side. There is no combined CRA score, because a product cannot be placed on the market while conformity work is missing, however strong its security is. The assessment supports the conformity work; it does not determine or certify conformity." })
       ])
     ]));
 

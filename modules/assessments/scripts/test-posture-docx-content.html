@@ -291,7 +291,7 @@ window.docx = (function () {
         // (D) already sits at that ceiling - so the cap does not bite and the
         // document must not claim it did.
         check("fallback: no cap note, because the cap did not bite here",
-          flatText.indexOf("The grade has been held down relative to the weakest domain") === -1);
+          !/The grade has been held down/.test(flatText));
         check("fallback: coverage_overall composed",
           /This grade is based on answers to \d+% of the applicable questions\./.test(flatText));
       } else {

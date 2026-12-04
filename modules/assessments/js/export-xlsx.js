@@ -1178,7 +1178,7 @@ window.App.ExportXLSX = (function () {
     var unitNoun = V.unit;
     var isCAF = /^ncsc-caf/.test(instrument.id || "");
     var single = ((instrument.taxonomy && instrument.taxonomy.objectives) || []).length < 2;
-    var profileProse = "  - " + (isCAF ? "The CAF is outcome-based and gives no single grade" : "There is no single grade") +
+    var profileProse = "  - " + (isCAF ? "The CAF is outcome-based and gives no overall grade" : "There is no overall grade") +
       ". Results are reported as a profile of " + stateSlash + " by " + (single ? V.principle : V.objective + " and " + V.principle) + ".";
     var lowToHigh = stateList.slice().reverse();
     var rows = [
@@ -1369,7 +1369,7 @@ window.App.ExportXLSX = (function () {
       ["  - A target ML can be set for each requirement and should come from " + window.App.Report.mlNoun(instrument, "targetSource") + ". Where targets are set, each requirement and element is reported as meeting or below target."],
       [styledCell("Roll-up", { bold: true, fill: FILL.sub })],
       ["  - There is no single programme grade. The mean ML for each element is shown for context."],
-      ["  - A strong requirement does not offset a weak one. A requirement that is not met or below its target is reported as a floor finding, so no average can hide it."],
+      ["  - Requirements that are not met, or below their target, are reported as floor findings, so they stay visible however strong the others are."],
       ["  - Unknown answers lower coverage and set the confidence flag, against the thresholds in the scoring profile."],
       [styledCell("Working tracker", { bold: true, fill: FILL.sub })],
       ["  - The Requirements register has filters on every column and a frozen header row."],
@@ -1704,7 +1704,7 @@ window.App.ExportXLSX = (function () {
       [styledCell("Scoring", { bold: true, fill: FILL.sub })],
       ["  - The target is full conformance, so every applicable obligation is expected to be Achieved. Every obligation that is Partially or Not Achieved is a gap."],
       ["  - Unknown lowers coverage and confidence. Not applicable is left out of both the score and the coverage count."],
-      ["  - There is no single grade or pass mark. The conformance percentage is shown for context."],
+      ["  - There is no overall grade or pass mark. The conformance percentage is given for context only."],
       [styledCell("Working tracker", { bold: true, fill: FILL.sub })],
       ["  - The Obligations and Gap roadmap sheets have filters on every column and a frozen header row."],
       ["  - The counts and conformance percentages on the By area sheet are live formulas on the Obligations sheet, so correcting a State there updates them."],
@@ -2413,7 +2413,7 @@ window.App.ExportXLSX = (function () {
       [styledCell("How to read the organisation-wide roll-up", { bold: true })],
       [""],
       ["Each " + noun.toLowerCase() + " is assessed separately. The organisation-wide result for a requirement is the result at the weakest " + noun.toLowerCase() + " that was assessed."],
-      ["Results are not averaged between " + nounP.toLowerCase() + ", and a strong " + noun.toLowerCase() + " does not offset a weak one. An average would hide a serious gap at a single " + noun.toLowerCase() + "."],
+      ["Results are not averaged between " + nounP.toLowerCase() + ", so a strong " + noun.toLowerCase() + " cannot make up for a weak one, and a serious gap at one " + noun.toLowerCase() + " stays visible."],
       ["A requirement not assessed at a " + noun.toLowerCase() + " is listed under 'Not assessed at' and is never treated as met. Unknown answers lower confidence in the same way."],
       ["This workbook compares the " + nounP.toLowerCase() + " only. Evidence, recommended actions and owners are recorded in each " + noun.toLowerCase() + "'s own workbook."],
       [""],

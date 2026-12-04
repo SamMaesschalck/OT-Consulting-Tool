@@ -21,7 +21,7 @@ window.App.Data.instruments["nis2-quick-gap"].narrative = {
       "exec_profile": "Of these, {achievedCount} were assessed as Achieved, {partiallyCount} as Partially Achieved, and {notAchievedCount} as Not Achieved.",
       "exec_gap_shape": "{gapConcentrationSentence}",
       "exec_path_forward": "The roadmap in this report sets out, in order of priority, the work to close the {gapTotal|obligation|obligations} assessed as Partially or Not Achieved.",
-      "exec_confidence": "These findings rest on answers for {coveragePct} of applicable obligations ({confidenceLabel}). The conformance figure of {conformancePct} is given for context and is not a pass mark or a grade.",
+      "exec_confidence": "These findings rest on answers for {coveragePct} of applicable obligations ({confidenceLabel}). The conformance figure of {conformancePct} is given for context only.",
       "exec_exposure_classification": "{clientName} is classified as an {entityClassificationLabel} entity under NIS2.",
       "exec_exposure_authority": "The relevant competent authority is {competentAuthority}.",
       "verdictMaturityPhrases": {
@@ -35,7 +35,7 @@ window.App.Data.instruments["nis2-quick-gap"].narrative = {
       }
     },
     "boilerplate": {
-      "exec_partial_vs_absent": "\"Partially Achieved\" means an obligation is recognised and some controls are in place but fall short of full conformance, so the remaining work is improvement and evidence. \"Not Achieved\" means the obligation is not yet met and the measures have to be established. Closing a Not Achieved gap usually takes more effort and cost, because there is nothing in place to build on.",
+      "exec_partial_vs_absent": "Where an obligation is Partially Achieved, it is recognised and some controls are in place, but they fall short of full conformance. The remaining work is to improve them and gather evidence. Where it is Not Achieved, the measures still have to be established, which usually takes more effort and cost because there is nothing in place to build on.",
       "regulatory_stakes": "NIS2 obligations are legally binding, and for essential entities non-compliance has direct consequences. Members of the management body can be held responsible for the entity's compliance with the cybersecurity risk-management measures, and competent authorities can enforce compliance and impose financial penalties. After a significant incident, the reporting duties set fixed deadlines: an early warning within 24 hours, an incident notification within 72 hours and a final report within one month. Gaps in these areas are a regulatory exposure as well as a security weakness."
     },
     "consultantBlocks": {

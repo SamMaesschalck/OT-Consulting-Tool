@@ -195,7 +195,11 @@ window.docx = (function () {
     ok(!!card(sysKey).querySelector("table"), "the table below it is untouched while editing");
 
     // Edit PART of it, the way a consultant would, rather than replacing it.
-    var edited = generated.replace("A floor finding means", "For this client a floor finding means");
+    // Added to the last generated paragraph, so the edit does not hang on any
+    // one sentence of the generated wording.
+    var genLines = generated.split("\n");
+    genLines[genLines.length - 1] += " For this client a floor finding means work this quarter.";
+    var edited = genLines.join("\n");
     fillField(sysKey, "prose", edited);
     ok(!!editing(sysKey), "the section stays in edit mode after a save");
     clickText("Done", card(sysKey));

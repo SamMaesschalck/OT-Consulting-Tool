@@ -13,7 +13,7 @@ window.App.Data.instruments["supplier-screener"].narrative = {
                         "method":  "The screening was carried out as a structured review with the supplier's product, security and account contacts, supported by the certificates, policies, advisories and contract terms available at the time. Each scored answer reflects the consultant's judgement of the response given. [Consultant to confirm or adjust this description so it matches how the screening was run, including whether it was run as a supplier assessment or a self-assessment.]",
                         "limitations":  "This is a point-in-time screening based on the supplier's answers and the evidence it chose to share. It does not verify the supplier's controls in technical depth, which is the role of the deep assessments it points to (ISA/IEC 62443-4-1 for development practice, the EU CRA and Machinery Regulation gap assessments for the regulatory position). Where coverage was low or answers were uncertain, the grade should be treated as provisional.",
                         "indicative_grade_caveat":  "The grade in this report is an indicative, high-level judgement based on the screening and the evidence available at the time. It does not measure conformance against ISA/IEC 62443 or any other standard, and it is not a regulatory determination about the supplier or its products. It shows where the supplier's cyber position stands and where to look deeper first. Conformance can only be established by detailed assessments in the priority areas.",
-                        "unknown_explained":  "An Unknown answer does not move a domain's capability score up or down. Not knowing is treated as a finding about visibility. It is not treated as a known gap in control. Unknown answers do reduce the coverage figure and lower confidence in the grade. Where a supplier repeatedly cannot or will not answer, that should be read as a finding about the relationship.",
+                        "unknown_explained":  "An Unknown answer does not move a domain's capability score up or down. Not knowing is reported as a finding about visibility and is not treated as a known gap in control. Unknown answers do reduce the coverage figure and lower confidence in the grade. Where a supplier repeatedly cannot or will not answer, that should be read as a finding about the relationship.",
                         "series_context":  "The screening is used to decide where a fuller assessment is justified. The supplier's actual position is established by the deep assessments it points to."
                     },
     "executiveSummary":  {
@@ -26,7 +26,7 @@ window.App.Data.instruments["supplier-screener"].narrative = {
                                                "exec_gap_shape":  "Grades vary across the domains. {gapConcentrationSentence}{capClause}",
                                                "exec_path_forward":  "The lower-scoring areas can be taken up with the supplier directly, through the contract or through the deeper assessments recommended here.",
                                                "exec_confidence":  "This grade is based on answers to {coveragePct} of applicable questions ({confidenceLabel}).",
-                                               "capClause":  " The headline has been held down to {headlineGrade}, because it may not sit more than two grades above the weakest domain and the stronger domains cannot average it up.",
+                                               "capClause":  " The headline has been held down to {headlineGrade}, because it may not sit more than two grades above the weakest domain, however strong the others are.",
                                                "capClauseCeiling":  " With {weakestDomainName} graded {weakestGrade}, the headline could not have been higher than {headlineGrade}.",
                                                "capClauseUnanimous":  " The top grade is reserved for an assessment where every domain reaches it, so the headline is held at {headlineGrade}.",
                                                "gapConcentrationFragments":  {
@@ -57,7 +57,7 @@ window.App.Data.instruments["supplier-screener"].narrative = {
                                      },
                              "prod":  {
                                           "purpose":  "This domain covers the security capabilities an OT operator needs in the products themselves: secure defaults, per-user access control, usable logging and a practical, secure update path.",
-                                          "why_it_matters":  "Policy cannot add a capability the product lacks, so shared logins, devices that log nothing and units that cannot be patched set the customer's exposure for the equipment's whole service life. The EU CRA also makes these capabilities essential requirements and a legal condition of market access."
+                                          "why_it_matters":  "If the product lacks a capability, no policy can supply it, so shared logins, devices that log nothing and units that cannot be patched set the customer's exposure for the equipment's whole service life. The EU CRA also makes these capabilities essential requirements and a legal condition of market access."
                                       },
                              "vuln":  {
                                           "purpose":  "The supplier has to be able to receive, fix and communicate vulnerabilities for the whole service life of the equipment, and these questions test whether it can.",
@@ -85,8 +85,8 @@ window.App.Data.instruments["supplier-screener"].narrative = {
                       "weakest_question_item":  "{prompt} (scored {bandLabel}).",
                       "safety_note":  "This point concerns a safety-related system and should be treated as a priority.",
                       "headline_cap_note_unanimous":  "The top grade is awarded only where every domain reaches it, so the headline is held at {headlineGrade} even though the average is higher. The domains below the top grade are named in the results.",
-                      "headline_cap_note":  "The grade has been held down relative to the weakest domain, {weakestDomain} ({weakestGrade}), so a single weak area is not hidden by stronger ones.",
-                      "headline_cap_note_multi":  "The grade has been held down relative to the weakest domains ({weakestDomainsList}, all {weakestGrade}), so a cluster of weak areas is not hidden by stronger ones.",
+                      "headline_cap_note":  "The grade has been held down because of the weakest domain, {weakestDomain} ({weakestGrade}), so that one weak area stays visible however strong the others are.",
+                      "headline_cap_note_multi":  "The grade has been held down because of the weakest domains ({weakestDomainsList}, all {weakestGrade}), so that they stay visible however strong the others are.",
                       "weakest_named":  "The weakest domain is {weakestDomain}, graded {weakestGrade}.",
                       "weakest_named_multi":  "The weakest domains are {weakestDomainsList}, all graded {weakestGrade}.",
                       "priority_intro":  "The assessed domains in order of priority, weakest first:",

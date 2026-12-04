@@ -263,7 +263,7 @@ H.test(function (ok, done) {
   // ---- 2-1:2024 wording, word for word -----------------------------------
   var inst21 = E.state.instrument;
   ok(R.mlHowToRead(inst21, "elements") ===
-     "Each Security Program Requirement is assessed at one maturity level: ML1 Initial (ad hoc), ML2 Managed (documented and repeatable), ML3 Defined / Practiced (actively practised on the IACS), or ML4 Improving (metrics-driven improvement). Each requirement is levelled on its own. Not met means the requirement is not satisfied at any level. Unknown lowers coverage and confidence, and Not applicable requirements are excluded. Results are a profile across the elements, with no single programme grade.",
+     "Each Security Program Requirement is assessed at one maturity level: ML1 Initial (ad hoc), ML2 Managed (documented and repeatable), ML3 Defined / Practiced (actively practised on the IACS), or ML4 Improving (metrics-driven improvement). Each requirement is levelled on its own. Not met means the requirement is not satisfied at any level. Unknown lowers coverage and confidence, and Not applicable requirements are excluded. There is no overall programme grade: the report gives the maturity level reached for each requirement across the elements.",
      "2-1:2024 How to read is unchanged word for word");
   var gl21 = R.glossarySections(inst21, null, null)[0].rows.map(function (r) { return r.join(": "); }).join(" | ");
   ok(gl21 === "ML1 Initial: The process is ad hoc, if it is performed at all, and depends on the individuals involved. | ML2 Managed: The process is documented and can be repeated. ML2 is the first level that requires documentation. | ML3 Defined / Practiced: The documented process is practised on the industrial automation and control system, with evidence that it is performed consistently over time. | ML4 Improving: The process is measured, and the measurements are used to improve it. | Not met: The requirement is not satisfied at any level.",
@@ -328,7 +328,7 @@ H.test(function (ok, done) {
       if (window.__doc) {
         var txt = docText();
         ok(txt.indexOf("It does not certify the provider or state conformance") !== -1, "Word carries the not-a-certification caveat");
-        ok(txt.indexOf("ML1 included, so a requirement that is not met is the finding") !== -1, "Word carries the any-level-conforms caveat");
+        ok(txt.indexOf("ML1 included. The findings are the requirements that are not met") !== -1, "Word carries the any-level-conforms caveat");
         ok(count(txt, "The functional area SP05 SIS") === 1 && txt.indexOf("was out of scope for this assessment") !== -1, "Word names SP05 out of scope once");
         ok(txt.indexOf("SP.05.") === -1, "no SP05 requirement appears in Word");
         ok(txt.indexOf("ML3 Defined / Practiced (delivered for an asset owner at least once") !== -1, "Word How to read gives 2-4's ML3");
