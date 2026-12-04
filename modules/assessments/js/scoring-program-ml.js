@@ -92,9 +92,19 @@ window.App.ScoringProgramML = (function () {
 
   // ---- per requirement --------------------------------------------------
 
+  function targetsOfferedAndOn(instrument, targetsOff) {
+    return !!(instrument && instrument.targetOverlay && instrument.targetOverlay.enabled) && !targetsOff;
+  }
+  // The consultant's choice for the assessment, kept on reportNarrative:
+  // "off" reports the current state with no target ML at all.
+  function targetsOffFor(engagement) {
+    var rn = (engagement && engagement.reportNarrative) || {};
+    return rn.mlTargets === "off";
+  }
+
   // `defaultTargetMl` is the target set for the whole assessment target (the
   // service, site or product). A requirement's own target wins over it.
-  function scoreRequirement(req, response, instrument, profile, defaultTargetMl) {
+  function scoreRequirement(req, response, instrument, profile, defaultTargetMl, targetsOff) {
     var valMap = levelValueMap(profile);
     var mlId = response ? (response.ml || null) : null;
     var consultantApplicable = response ? response.applicable !== false : true;
@@ -116,10 +126,10 @@ window.App.ScoringProgramML = (function () {
     var scored = isLevel || notMet;
     var mlValue = isLevel ? valMap[mlId] : (notMet ? 0 : null);
 
-    // Target ML is an OPTIONAL overlay, off by default. When the instrument's
-    // targetOverlay is disabled, any stored target value is ignored entirely -
-    // capture and report are the achieved-ML profile only.
-    var targetEnabled = !!(instrument && instrument.targetOverlay && instrument.targetOverlay.enabled);
+    // Target ML is an overlay. When the instrument does not offer it, or the
+    // consultant chose to report the current state with no target, any stored
+    // target value is ignored (and kept, so switching back restores it).
+    var targetEnabled = targetsOfferedAndOn(instrument, targetsOff);
     var ownTarget = (targetEnabled && response && isLevelId(response.targetMl)) ? response.targetMl : null;
     var dflTarget = (targetEnabled && isLevelId(defaultTargetMl)) ? defaultTargetMl : null;
     var targetMlId = ownTarget || dflTarget;
@@ -284,14 +294,16 @@ window.App.ScoringProgramML = (function () {
 
   // `target` is optional: the target being scored, read only for its
   // elementScope (and only when the instrument opts in to elementScoping).
-  function scoreSite(instrument, profile, responses, target) {
+  // `opts.targetsOff`: the consultant chose no target ML for this assessment.
+  function scoreSite(instrument, profile, responses, target, opts) {
+    var targetsOff = !!(opts && opts.targetsOff);
     var byR = {};
     (responses || []).forEach(function (r) { byR[r.requirementId || r.outcomeId] = r; });
     var outMap = outOfScopeMap(instrument, target);
     var defaultTargetMl = (target && isLevelId(target.defaultTargetMl)) ? target.defaultTargetMl : null;
 
     var perRequirement = (instrument.requirements || []).map(function (req) {
-      var it = scoreRequirement(req, byR[req.id], instrument, profile, defaultTargetMl);
+      var it = scoreRequirement(req, byR[req.id], instrument, profile, defaultTargetMl, targetsOff);
       if (Object.prototype.hasOwnProperty.call(outMap, req.elementId)) asOutOfScope(it);
       it.elementName = elementName(req.elementId, instrument);
       it.themeName   = themeName(req.theme, instrument);
@@ -320,7 +332,7 @@ window.App.ScoringProgramML = (function () {
     });
 
     var overall = rollUp(perRequirement);
-    var targetEnabled = !!(instrument && instrument.targetOverlay && instrument.targetOverlay.enabled);
+    var targetEnabled = targetsOfferedAndOn(instrument, targetsOff);
     var anyTargets = targetEnabled && overall.targetsSet > 0;
 
     // Weakest elements, worst-first. Primary key: number of not-met (desc);
@@ -426,7 +438,7 @@ window.App.ScoringProgramML = (function () {
     });
     return {
       perTarget: (engagement.targets || []).map(function (t) {
-        return { target: t, result: scoreSite(instrument, profile, responsesByTarget[t.id] || [], t) };
+        return { target: t, result: scoreSite(instrument, profile, responsesByTarget[t.id] || [], t, { targetsOff: targetsOffFor(engagement) }) };
       }),
       instrument: instrument,
       profile: profile
@@ -460,6 +472,7 @@ window.App.ScoringProgramML = (function () {
     rollUp: rollUp,
     scoreSite: scoreSite,
     scoreEngagement: scoreEngagement,
+    targetsOffFor: targetsOffFor,
     formatPct: formatPct,
     formatMean: formatMean
   };

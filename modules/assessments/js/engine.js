@@ -1860,7 +1860,8 @@ window.App.Engine = (function () {
       return window.App.ScoringCAF.scoreSite(state.instrument, state.profile, responses, getActiveCAFOverlay());
     }
     if (state.scoringFamily === "program-maturity-ml") {
-      return window.App.ScoringProgramML.scoreSite(state.instrument, state.profile, responses, findTarget(state.activeTargetId));
+      return window.App.ScoringProgramML.scoreSite(state.instrument, state.profile, responses, findTarget(state.activeTargetId),
+        { targetsOff: isMLTargetsOff() });
     }
     if (state.scoringFamily === "nis2-conformance") {
       return window.App.ScoringNIS2.scoreSite(state.instrument, state.profile, responses);
@@ -1986,8 +1987,23 @@ window.App.Engine = (function () {
   function getMLTargetOverlay() {
     return (state.instrument && state.instrument.targetOverlay) || { enabled: false, targetScale: [] };
   }
+  // Offered by the instrument AND not switched off for this assessment. The
+  // capture controls and the target setters follow this.
   function isMLTargetOverlayEnabled() {
+    return isMLTargetOverlayOffered() && !isMLTargetsOff();
+  }
+  function isMLTargetOverlayOffered() {
     return !!getMLTargetOverlay().enabled;
+  }
+  // The consultant can report the current state with no target ML at all.
+  // Kept on the assessment (reportNarrative.mlTargets = "off"); stored
+  // targets are kept, so switching targets back on restores them.
+  function isMLTargetsOff() {
+    return getReportNarrative().mlTargets === "off";
+  }
+  function setMLTargetsOff(off) {
+    setReportNarrative({ mlTargets: off ? "off" : null });
+    emit("targets-changed", state.engagement && state.engagement.targets);
   }
   function getMLThemeName(theme) {
     var names = (state.instrument && state.instrument.themeNames) || {};
@@ -2203,6 +2219,9 @@ window.App.Engine = (function () {
     getMLAchievedScale: getMLAchievedScale,
     getMLTargetOverlay: getMLTargetOverlay,
     isMLTargetOverlayEnabled: isMLTargetOverlayEnabled,
+    isMLTargetOverlayOffered: isMLTargetOverlayOffered,
+    isMLTargetsOff: isMLTargetsOff,
+    setMLTargetsOff: setMLTargetsOff,
     getMLThemeName: getMLThemeName,
     supportsElementScoping: supportsElementScoping,
     isElementInScope: isElementInScope,

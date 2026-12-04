@@ -145,6 +145,44 @@ H.test(function (ok, done) {
       ok(paras.some(function (p) { return p.indexOf(pf) === 0; }), "Word: without ranks the executive summary uses the pack's own roadmap sentence");
       ok(!paras.some(function (p) { return /consultant's priority order/.test(p); }), "Word: and nothing claims a consultant order");
 
+      // ---- the engagement page: use a target, or report the current state ----
+      A.UI.go("engagement");
+      var card = main.querySelector(".ml-targets-card");
+      ok(!!card && !!card.querySelector('[data-ml-targets="on"].active'), "engagement page: a Target maturity card, using a target by default");
+      var dRow = card.querySelector('.ml-default-target[data-target-id="' + tid + '"]');
+      btn(dRow, /^ML2$/).click();
+      ok(E.getDefaultTargetMl(tid) === "ML2", "the default target ML can be set there");
+      E.setResponse(tid, r2, { targetMl: "ML3", action: "Write the procedure down." });
+      ok(E.scoreActiveTarget().anyTargets, "with targets in use");
+
+      main.querySelector('.ml-targets-card [data-ml-targets="off"]').click();
+      ok(E.isMLTargetsOff() && E.getReportNarrative().mlTargets === "off", "No target ML is stored on the assessment");
+      ok(!main.querySelector(".ml-targets-card .ml-default-target"), "and the default target rows go");
+      var off = E.scoreActiveTarget();
+      ok(!off.anyTargets && off.targetsMode === "none" && off.perRequirement.every(function (it) { return !it.hasTarget; }), "scoring then ignores every target");
+      ok(off.roadmap.length > 0 && off.roadmap.every(function (it) { return it.isNotMet || it.ml === "ML1"; }) &&
+         !off.roadmap.some(function (it) { return it.requirementId === r2; }),
+         "and the roadmap is the requirements not met or at ML1 (the ML2 one with its own target is off it)");
+      A.UI.go("ml-element", reqs[0].elementId);
+      ok(!main.querySelector(".ml-default-target-card") && !btn(main, /^Default \(/), "the capture page has no target controls");
+      return build();
+    }).then(function (paras) {
+      var all = paras.join("\n");
+      ok(!/Target: /.test(all), "Word: no roadmap entry has a Target line");
+      ok(!/Target maturity level/.test(all), "Word: the glossary leaves out the target term");
+      ok(/These items are at ML2 or above, so they are not on the roadmap/.test(all) && !/No target maturity is set/.test(all), "Word: Further recommendations say why without mentioning targets");
+      ok(!/target/i.test(A.Report.mlRoadmapLead(E.scoreActiveTarget())), "the roadmap lead says nothing about targets");
+      A.UI.go("report");
+      ok(!/target not set/.test(main.textContent), "screen: the roadmap rows carry no target line");
+
+      // Back on: everything set before comes back.
+      A.UI.go("engagement");
+      main.querySelector('.ml-targets-card [data-ml-targets="on"]').click();
+      var back = E.scoreActiveTarget();
+      ok(!E.isMLTargetsOff() && back.anyTargets && E.getDefaultTargetMl(tid) === "ML2" &&
+         back.perRequirement.filter(function (it) { return it.requirementId === r2; })[0].targetMl === "ML3",
+         "switching targets back on restores the default and the requirement's own target");
+
       // The other maturity instruments offer the same, in the wizard too.
       ["iec-62443-2-1-2024", "iec-62443-4-1"].forEach(function (id) {
         E.newProject(); A.UI.__forgetWizardPlaces(); E.activateInstrument(id);

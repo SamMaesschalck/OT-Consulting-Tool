@@ -1346,12 +1346,12 @@ window.App.Report = (function () {
                });
   }
 
-  function glossaryBase(instrument, taxonomy, narrative) {
+  function glossaryBase(instrument, taxonomy, narrative, engagement) {
     if (!instrument) return [];
     var fam = instrument.scoringFamily;
     if (fam === "caf-achieved")          return glossaryCAF(instrument, narrative);
     if (fam === "domain-letter")         return glossaryDomainLetter(instrument, narrative);
-    if (fam === "program-maturity-ml")   return glossaryProgramML(instrument, narrative);
+    if (fam === "program-maturity-ml")   return glossaryProgramML(instrument, narrative, engagement);
     if (fam === "nis2-conformance")      return glossaryNIS2(instrument, narrative);
     if (fam === "csms-conformance")      return glossaryCSMS(instrument, narrative);
     if (fam === "capability-sl")         return glossaryCapabilitySL(instrument, taxonomy, narrative);
@@ -1395,7 +1395,7 @@ window.App.Report = (function () {
   }
 
   function glossarySections(instrument, taxonomy, narrative, engagement) {
-    var sections = glossaryBase(instrument, taxonomy, narrative);
+    var sections = glossaryBase(instrument, taxonomy, narrative, engagement);
     var extra = consultantTerms(engagement);
     if (!extra.length) return sections;
     return sections.concat([{
@@ -1487,7 +1487,7 @@ window.App.Report = (function () {
   }
 
   // ---- program-maturity-ml: 62443-2-1:2024 -------------------------------
-  function glossaryProgramML(instrument, narrative) {
+  function glossaryProgramML(instrument, narrative, engagement) {
     return [
       { heading: "The maturity levels",
         intro: "Each requirement is placed at one maturity level. The levels describe how established a practice is. For example, a documented process that nobody follows is at ML2, because ML3 needs the process to be practised.",
@@ -1499,9 +1499,11 @@ window.App.Report = (function () {
            "The top-level grouping of the " + mlNoun(instrument, "programmeNoun") + ". Results are reported per " +
            mlNoun(instrument, "elementNoun") + "."],
           ["Requirement", "The individual practice assessed. Each is placed at one maturity level, independently of the others."],
+          // No target ML in use for this assessment: the term is not used.
+          window.App.ScoringProgramML.targetsOffFor(engagement) ? null :
           ["Target maturity level", "The level the organisation is aiming at for that requirement. Results are read against it."],
           ["No single grade", "There is no overall programme score. The report gives the maturity level reached for each requirement, across the " + mlNoun(instrument, "elementNounPlural") + "."]
-        ] },
+        ].filter(Boolean) },
       { heading: "Terms used in the findings",
         rows: [COMMON_TERMS.unknown, COMMON_TERMS.na, COMMON_TERMS.coverage, COMMON_TERMS.roadmap, COMMON_TERMS.basis] }
     ];
@@ -1780,8 +1782,10 @@ window.App.Report = (function () {
 
   // The sentence that opens Further recommendations, shared by the screen and
   // the document. "Already meets its target" is only true of rows that have one.
-  function furtherRecommendationsLead(rows) {
+  function furtherRecommendationsLead(rows, targetsOff) {
     var none = rows.filter(function (r) { return r.noTarget; }).length;
+    // No target ML in use at all: nothing to say about targets.
+    if (targetsOff && none === rows.length) return "These items are at ML2 or above, so they are not on the roadmap and are not counted as outstanding work. The consultant judged them worth doing all the same.";
     if (none === 0) return "These items already meet their target, so they are not counted as outstanding work. The consultant judged them worth doing all the same.";
     if (none === rows.length) return "No target maturity is set for these items and none is below ML2, so they are not on the roadmap and are not counted as outstanding work. The consultant judged them worth doing all the same.";
     return "These items are not on the roadmap: each meets its target or, where no target is set, is at ML2 or above. They are not counted as outstanding work. The consultant judged them worth doing all the same.";
@@ -1816,7 +1820,7 @@ window.App.Report = (function () {
       ]),
       h("div", { class: "card-b" }, [
         h("p", { class: "muted", style: "margin-top:0;", text:
-          furtherRecommendationsLead(rows) + (edit ? " Click a row to edit it." : "") }),
+          furtherRecommendationsLead(rows, !!(opts.scored && opts.scored.targetEnabled === false)) + (edit ? " Click a row to edit it." : "") }),
         h("table", { class: "tbl" }, [
           h("thead", null, [h("tr", null, [
             h("th", { text: "Item" }),
@@ -3573,7 +3577,7 @@ window.App.Report = (function () {
       stateHead: "Achieved ML",
       leadStatic: mlRoadmapLead(scored) + " The consultant sets the priority, owner, business impact and recommended action.",
       mainCell: function (it) {
-        return remediationMainCell(it, it.elementId + "  ·  target " + mlTargetText(it));
+        return remediationMainCell(it, it.elementId + (scored.targetEnabled === false ? "" : "  ·  target " + mlTargetText(it)));
       },
       statePill: function (it) {
         return h("span", { class: "pill " + mlBandForLevel(it.ml), text: it.mlLabel });

@@ -2972,6 +2972,8 @@ window.App.UI = (function () {
       refs.main.appendChild(cafGettingStartedCard());
     } else if (E.state.scoringFamily === "program-maturity-ml") {
       refs.main.appendChild(mlGettingStartedCard());
+      var mlTargetsCard = mlTargetEngagementCard();
+      if (mlTargetsCard) refs.main.appendChild(mlTargetsCard);
     } else if (E.state.scoringFamily === "nis2-conformance") {
       refs.main.appendChild(nis2GettingStartedCard());
     } else if (E.state.scoringFamily === "csms-conformance") {
@@ -3166,7 +3168,9 @@ window.App.UI = (function () {
           E.supportsElementScoping()
             ? h("li", null, ["You can set a whole " + window.App.Report.mlNoun(inst, "elementNoun").toLowerCase() + " out of scope on its page."])
             : null,
-          h("li", null, ["A target ML for a requirement is optional and should come from " + window.App.Report.mlNoun(inst, "targetSource") + ". Where one is set, the report says whether it is met."]),
+          E.isMLTargetOverlayOffered()
+            ? h("li", null, ["A target ML is optional and should come from " + window.App.Report.mlNoun(inst, "targetSource") + ". Set it under Target maturity below, or choose No target ML to report the current state."])
+            : null,
           h("li", null, ["There is no overall grade. The report gives an achieved-ML profile by " + window.App.Report.mlNoun(inst, "elementShort") + " and theme, and lists Not met or below-target answers as floor findings."])
         ]),
         h("table", { class: "tbl", style: "margin-top:10px;" }, [
@@ -3255,6 +3259,52 @@ window.App.UI = (function () {
   function mlTargetScale() {
     return E.getMLTargetOverlay().targetScale || ["ML1", "ML2", "ML3", "ML4"];
   }
+
+  // Engagement page: whether this assessment uses a target ML at all, and if
+  // so the default target for each site, service or product. With no target
+  // the report gives the maturity reached and a roadmap of what is not met or
+  // at ML1, which is the quick overview of where to start.
+  function mlTargetEngagementCard() {
+    if (!E.isMLTargetOverlayOffered()) return null;
+    var off = E.isMLTargetsOff();
+    function choice(isOff, title, help) {
+      var b = h("button", { type: "button", class: "scope-choice" + (off === isOff ? " active" : ""), "data-ml-targets": isOff ? "off" : "on" }, [
+        h("strong", { text: title }),
+        h("div", { class: "muted small", text: help })
+      ]);
+      b.addEventListener("click", function () { if (off !== isOff) { E.setMLTargetsOff(isOff); markDirty(); renderEngagementSummaryPage(); } });
+      return b;
+    }
+    var kids = [h("div", { class: "scope-choices" }, [
+      choice(false, "Use a target ML", "The report compares each requirement with its target."),
+      choice(true, "No target ML", "The report shows the current state and where to start.")
+    ])];
+    if (!off) {
+      var targets = (E.state.engagement && E.state.engagement.targets) || [];
+      targets.forEach(function (t) {
+        var cur = E.getDefaultTargetMl(t.id) || "";
+        var row = h("div", { class: "ml-target-row ml-default-target", "data-target-id": t.id }, [
+          h("span", { class: "ml-target-label", text: (targets.length > 1 ? t.name + ": " : "") + "Default target ML" })
+        ]);
+        [{ id: "", label: "Not set" }].concat(mlTargetScale().map(function (x) { return { id: x, label: x }; })).forEach(function (o) {
+          row.appendChild(h("button", {
+            class: "ml-target-btn" + (cur === o.id ? " active" : ""), "data-target-ml": o.id || "none",
+            onClick: function () { E.setDefaultTargetMl(t.id, o.id || null); markDirty(); renderEngagementSummaryPage(); },
+            text: o.label
+          }));
+        });
+        kids.push(row);
+      });
+      kids.push(h("p", { class: "muted small", style: "margin:6px 0 0;", text: "A requirement can also have its own target, on its page." }));
+    } else {
+      kids.push(h("p", { class: "muted small", style: "margin:0;", text: "Targets already set are kept and come back if you switch this on." }));
+    }
+    return h("div", { class: "card ml-targets-card", "data-check-anchor": "ml-targets" }, [
+      h("div", { class: "card-h" }, [h("h2", { text: "Target maturity" })]),
+      h("div", { class: "card-b" }, kids)
+    ]);
+  }
+
   function mlDefaultTargetCard(rerender) {
     if (!E.isMLTargetOverlayEnabled()) return null;
     var tid = E.state.activeTargetId;

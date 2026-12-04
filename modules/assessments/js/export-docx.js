@@ -2098,7 +2098,7 @@ window.App.ExportDOCX = (function () {
     if (!rows.length) return [];
     var out = [ headingLevel === 2 ? h2("Further recommendations") : h1("Further recommendations"),
       body(rows.some(function (r) { return r.noTarget; }) && window.App.Report.furtherRecommendationsLead
-        ? window.App.Report.furtherRecommendationsLead(rows)
+        ? window.App.Report.furtherRecommendationsLead(rows, !!(scored && scored.targetEnabled === false))
         : "The items below already meet their target and are not counted as gaps or outstanding work. The assessor recorded advice on each and judged it worth acting on.") ];
     rows.forEach(function (r) {
       out.push(bullet(r.code + "  " + r.title + (r.band ? "  -  " + r.band.charAt(0).toUpperCase() + r.band.slice(1) + " priority" : "")));
@@ -4412,11 +4412,11 @@ window.App.ExportDOCX = (function () {
         children: [
           run("Achieved maturity: ", { bold: true }),
           run(it.mlLabel, { bold: true, color: band.text }),
-          run("    Target: ", { bold: true }),
-          run(it.hasTarget ? it.targetMl : "not set"),
+          scored.targetEnabled === false ? null : run("    Target: ", { bold: true }),
+          scored.targetEnabled === false ? null : run(it.hasTarget ? it.targetMl : "not set"),
           run("    Element: ", { bold: true }),
           run(it.elementId + (it.elementName ? " " + it.elementName : ""))
-        ]
+        ].filter(Boolean)
       }));
       var priChildren = [ run("Priority: ", { bold: true }), run("P" + (i + 1), { bold: true }) ];
       if (pb.label) priChildren.push(run(" (" + pb.label + ")", { bold: true }));
